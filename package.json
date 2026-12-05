@@ -1,0 +1,20 @@
+{
+  "name": "dolly3d",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Agent skill for procedural 3D animations in one continuous world — built on Three.js + HyperFrames.",
+  "scripts": {
+    "preview": "npx hyperframes preview",
+    "render": "npx hyperframes render --gpu",
+    "snap": "node scripts/snap.mjs"
+  },
+  "keywords": [
+    "ai-agent",
+    "agent-skill",
+    "threejs",
+    "hyperframes",
+    "3d-animation",
+    "procedural-3d"
+  ],
+  "license": "MIT"
+}
