@@ -1,0 +1,15 @@
+{
+  "name": "dolly3d-marketplace",
+  "owner": {
+    "name": "Habil Rafah",
+    "url": "https://github.com/habilrafah"
+  },
+  "plugins": [
+    {
+      "name": "dolly3d",
+      "source": "./",
+      "description": "Procedural 3D motion director skill for AI coding agents — Diorama Toy, Voxel Craft, and Toon Explainer in one persistent world.",
+      "version": "0.1.0"
+    }
+  ]
+}
