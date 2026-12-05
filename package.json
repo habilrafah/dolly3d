@@ -16,5 +16,8 @@
     "3d-animation",
     "procedural-3d"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "playwright": "^1.65.2"
+  }
 }
