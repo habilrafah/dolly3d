@@ -1,0 +1,20 @@
+{
+  "worldId": "default-world",
+  "style": "diorama-toy",
+  "episode": 1,
+  "zones": [],
+  "actors": [],
+  "history": [],
+  "cameraEnd": {
+    "position": [
+      -14.8,
+      10.8,
+      -4.5
+    ],
+    "target": [
+      0.2,
+      1,
+      0.2
+    ]
+  }
+}
