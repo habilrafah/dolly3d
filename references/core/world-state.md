@@ -49,12 +49,8 @@ When a user asks to continue an existing series and provides (or has in the work
 
 4. Allocate Non-Overlapping New Zone: Place Episode N + 1's new construction in an unoccupied (x, z) coordinate region adjacent to existing zones, verifying zero overlap against previous center + footprint.
 
-## 3. Updating world-state.json After Episode Completion
+## 3. Writing & Syncing `world-state.json`
 
-After Visual QA passes:
+1. Write or update `world-state.json` **immediately during Stage C** right after saving the episode HTML file (increment `episode`, append the new zone to `zones[]`, update moved `actors[]`, append a 1-line summary to `history[]`, and populate `cameraEnd` from the last `cameraPath` point/target).
 
-1. Read cameraEnd from .qa-snaps/report.json (exported automatically from window.\_\_dolly.getCameraEnd()).
-
-2. Increment episode, update cameraEnd, append the newly constructed zone to zones[], update any moved actors[], and append a 1-line summary to history[].
-
-3. Write the updated world-state.json so the next chat session can pick up seamlessly.
+2. During Stage D QA, pass `--update-state <path-to-world-state.json>` to `scripts/snap.mjs` so Node.js automatically patches the exact rendered `cameraEnd` coordinates without extra file-read loops.

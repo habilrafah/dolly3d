@@ -63,16 +63,17 @@ Wait for the user's approval or edits before proceeding to Stage C.
 - Ensure every animated property, camera transform, and HTML overlay is computed purely from `t` inside `renderAt(t)`.
 - Expose `window.__dolly` (`duration`, `fps`, `seek(t)`, `getCameraEnd()`) and listen to `hf-seek`.
 - Save the output as a clean episode HTML file (e.g., `episodes/ep01/index.html` or `index.html`, ensuring the relative path to `primitives/index.js` resolves cleanly or inlining the needed helpers if delivering a standalone folder).
+- If episodic, write or update world-state.json immediately alongside the HTML file using the final point and target of your cameraPath as cameraEnd.
 
 ### Stage D — Visual Self-QA & Handoff
 
-1. Run keyframe capture matching the scene's aspect ratio:
+1. Run keyframe capture matching the scene's aspect ratio (pass --update-state <path-to-world-state.json> for episodic scenes so cameraEnd is synced automatically—do not try to read .qa-snaps/report.json manually):
    ```bash
-   node scripts/snap.mjs --file <path-to-scene.html> --ratio <16:9|9:16>
+   node scripts/snap.mjs --file <path-to-scene.html> --ratio <16:9|9:16> [--update-state <path-to-world-state.json>]
    ```
 2. Open and visually inspect **all 5 PNGs** in `.qa-snaps/` plus `.qa-snaps/report.json` against the checklist in `references/core/visual-qa.md`.
 3. If any frame fails (runtime error, blank WebGL, floating mesh, camera clipping, cropped subject, overlapping HUD, or style violation), **fix the code and re-run `snap.mjs`** before delivering.
-4. If episodic, create or update `world-state.json` using `cameraEnd` from `.qa-snaps/report.json`.
+4. Check the terminal output (errors count and synced cameraEnd) rather than opening hidden dot-folders if your IDE restricts reading .gitignored paths.
 5. Deliver the file along with exact local preview (`?debug=1`) and HyperFrames MP4 render (`npx hyperframes render --gpu`) commands.
 
 ---

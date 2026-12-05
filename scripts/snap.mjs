@@ -24,6 +24,7 @@ function parseArgs(argv) {
     ratio: "16:9",
     points: [0, 0.25, 0.5, 0.75, 1],
     debug: false,
+    updateState: null,
   };
 
   for (let i = 0; i < argv.length; i++) {
@@ -43,6 +44,9 @@ function parseArgs(argv) {
         .split(",")
         .map((v) => Number(v.trim()))
         .filter((n) => !Number.isNaN(n));
+      i++;
+    } else if (key === "--update-state" && next) {
+      args.updateState = next;
       i++;
     } else if (key === "--debug") {
       args.debug = true;
@@ -95,6 +99,28 @@ function startStaticServer(rootDir) {
   });
 }
 
+async function patchWorldState(statePath, cameraEnd) {
+  if (!cameraEnd) return;
+  let state = {};
+  try {
+    const raw = await fs.readFile(statePath, "utf-8");
+    state = JSON.parse(raw);
+  } catch {
+    state = {
+      worldId: "default-world",
+      style: "diorama-toy",
+      episode: 1,
+      zones: [],
+      actors: [],
+      history: [],
+    };
+  }
+  state.cameraEnd = cameraEnd;
+  await fs.mkdir(path.dirname(statePath), { recursive: true });
+  await fs.writeFile(statePath, JSON.stringify(state, null, 2) + "\n");
+  console.log(`[dolly3d:snap] Updated cameraEnd in ${statePath}`);
+}
+
 async function run() {
   const args = parseArgs(process.argv.slice(2));
   const rootDir = process.cwd();
@@ -126,10 +152,13 @@ async function run() {
     const query = args.debug ? "?static=1&debug=1" : "?static=1";
     const targetUrl = `http://127.0.0.1:${port}/${urlPath}${query}`;
 
-    await page.goto(targetUrl, { waitUntil: "networkidle", timeout: 30000 });
-    await page.evaluate(() => document.fonts.ready);
+    // Use 'load' + bounded font wait so external CDN hiccups never hang the script
+    await page.goto(targetUrl, { waitUntil: "load", timeout: 25000 });
+    await Promise.race([
+      page.evaluate(() => document.fonts.ready),
+      new Promise((r) => setTimeout(r, 2000)),
+    ]);
 
-    // Wait for dolly3d API if present
     const meta = await page.evaluate(() => {
       if (window.__dolly) {
         return {
@@ -149,7 +178,6 @@ async function run() {
 
     for (let idx = 0; idx < args.points.length; idx++) {
       const p = args.points[idx];
-      // Treat values <= 1 as normalized progress, otherwise seconds
       const timeSec = p <= 1 ? p * meta.duration : Math.min(p, meta.duration);
 
       await page.evaluate(async (t) => {
@@ -194,17 +222,29 @@ async function run() {
       JSON.stringify(report, null, 2),
     );
 
+    if (args.updateState) {
+      await patchWorldState(
+        path.resolve(rootDir, args.updateState),
+        meta.cameraEnd,
+      );
+    }
+
+    if (meta.cameraEnd) {
+      console.log(`[dolly3d:snap] cameraEnd=${JSON.stringify(meta.cameraEnd)}`);
+    }
+
     if (errors.length > 0) {
       console.error("\n[dolly3d:snap] Runtime errors detected:");
       errors.forEach((e) => console.error(`  - ${e}`));
       process.exitCode = 1;
     } else {
       console.log(
-        `\n[dolly3d:snap] QA capture complete: ${captures.length} frames saved to ${args.out}/`,
+        `[dolly3d:snap] QA complete: ${captures.length} frames in ${args.out}/`,
       );
     }
   } finally {
     if (browser) await browser.close();
+    server.closeAllConnections?.();
     server.close();
   }
 }
