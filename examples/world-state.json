@@ -1,20 +1,120 @@
 {
   "worldId": "default-world",
   "style": "diorama-toy",
-  "episode": 1,
-  "zones": [],
-  "actors": [],
-  "history": [],
+  "episode": 2,
+  "timeOfDay": "daylight",
+  "zones": [
+    {
+      "id": "zone-pond-coop",
+      "name": "Kolam Ikan & Kandang Bebek 2 Lantai",
+      "center": [
+        0,
+        0,
+        0
+      ],
+      "footprint": [
+        8.4,
+        7.6
+      ],
+      "builtInEpisode": 1,
+      "status": "active",
+      "notes": "Recessed fish pond with 5 koi, lily pads, and 2-tier bamboo duck coop with terracotta roof."
+    },
+    {
+      "id": "zone-walkway-dock",
+      "name": "Dermaga Kayu Kolam",
+      "center": [
+        4.7,
+        0,
+        1.8
+      ],
+      "footprint": [
+        2.4,
+        3.2
+      ],
+      "builtInEpisode": 1,
+      "status": "active",
+      "notes": "Wooden plank dock on east bank with grain crate and terracotta feed bucket."
+    },
+    {
+      "id": "zone-props-bank",
+      "name": "Papan Nama & Tumpukan Bambu",
+      "center": [
+        5.4,
+        0,
+        4.7
+      ],
+      "footprint": [
+        1.8,
+        2.2
+      ],
+      "builtInEpisode": 1,
+      "status": "active",
+      "notes": "Southeast bank with village signage board (KOLAM BEBEK EP.01) and spare bamboo bundle."
+    },
+    {
+      "id": "zone-hydroponic-garden",
+      "name": "Kebun Rak Hidroponik Bambu & Tangki Air",
+      "center": [
+        -0.2,
+        0,
+        6.7
+      ],
+      "footprint": [
+        6.2,
+        2.7
+      ],
+      "builtInEpisode": 2,
+      "status": "active",
+      "notes": "South lawn 3-tier bamboo A-frame with stepped hydroponic pipes, 18 green vegetable pots, elevated water reservoir tank, pump, watering can, and harvest crate."
+    }
+  ],
+  "actors": [
+    {
+      "id": "duck-1",
+      "type": "duck-figurine",
+      "position": [
+        2.25,
+        -0.18,
+        1.75
+      ],
+      "notes": "Lead duck with terracotta scarf swimming continuously in the village pond."
+    },
+    {
+      "id": "duck-2",
+      "type": "duck-figurine",
+      "position": [
+        1.1,
+        -0.18,
+        2.75
+      ],
+      "notes": "Second duck swimming along closed pond loop."
+    },
+    {
+      "id": "duck-3",
+      "type": "duck-figurine",
+      "position": [
+        0.45,
+        -0.18,
+        2.05
+      ],
+      "notes": "Third duck swimming along closed pond loop."
+    }
+  ],
+  "history": [
+    "Ep 1: Built 2-tier bamboo duck coop over the recessed fish pond with wooden dock, signage, and 3 swimming ducks.",
+    "Ep 2: Expanded south grass lawn with 3-tier bamboo & pipe hydroponic garden, 18 green vegetable pots, and circulation water tank."
+  ],
   "cameraEnd": {
     "position": [
-      -14.8,
-      10.8,
-      -4.5
+      10.4,
+      9.6,
+      17.8
     ],
     "target": [
-      0.2,
+      -0.6,
       1,
-      0.2
+      4.9
     ]
   }
 }
