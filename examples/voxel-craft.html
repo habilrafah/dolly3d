@@ -1,0 +1,1331 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>dolly3d — Voxel-Craft: Mercusuar Pesisir & Dermaga Kayu</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        border-radius: 0px;
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #0f172a;
+        font-family:
+          "Plus Jakarta Sans",
+          system-ui,
+          -apple-system,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      #stage {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      #webgl-canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* === 2D GEOMETRIC VOXEL HUD (0px radius, 2px solid borders) === */
+      #hud-layer {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 28px 32px;
+      }
+
+      #hud-top {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+      }
+
+      #hud-badge,
+      #hud-meter {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background: #0f172a;
+        color: #f1f5f9;
+        border: 2px solid #f1f5f9;
+        padding: 8px 14px;
+        font-size: 13px;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        opacity: 0;
+      }
+
+      #hud-badge-dot {
+        width: 10px;
+        height: 10px;
+        background: #f59e0b;
+        display: inline-block;
+        flex-shrink: 0;
+      }
+
+      #hud-meter-accent {
+        color: #f59e0b;
+      }
+
+      #hud-bottom {
+        display: flex;
+        justify-content: center;
+        padding-bottom: 6px;
+      }
+
+      #hud-caption {
+        max-width: 780px;
+        background: #0f172a;
+        color: #f1f5f9;
+        border: 2px solid #f1f5f9;
+        border-left: 6px solid #f59e0b;
+        padding: 12px 20px;
+        font-size: 17px;
+        font-weight: 700;
+        line-height: 1.4;
+        text-align: center;
+        opacity: 0;
+      }
+
+      /* === DEBUG SCRUB BAR (?debug=1) === */
+      #debug-panel {
+        display: none;
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: 16px;
+        background: #0f172a;
+        color: #e2e8f0;
+        border: 2px solid #94a3b8;
+        padding: 12px 16px;
+        font-size: 12px;
+        z-index: 50;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      #debug-panel.visible {
+        display: flex;
+      }
+
+      .debug-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      #debug-play {
+        background: #f59e0b;
+        color: #0f172a;
+        border: 2px solid #f1f5f9;
+        padding: 6px 12px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+        min-width: 72px;
+      }
+
+      #debug-scrub {
+        flex: 1;
+        accent-color: #f59e0b;
+        cursor: pointer;
+      }
+
+      #debug-time {
+        font-weight: 700;
+        min-width: 104px;
+        text-align: right;
+      }
+
+      #debug-telemetry {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        color: #94a3b8;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 11px;
+      }
+
+      #debug-telemetry strong {
+        color: #f1f5f9;
+      }
+    </style>
+
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="webgl-canvas"></canvas>
+
+      <div id="hud-layer">
+        <div id="hud-top">
+          <div id="hud-badge">
+            <span id="hud-badge-dot"></span>
+            <span id="hud-badge-text">VOXEL-CRAFT · MERCUSUAR PESISIR</span>
+          </div>
+          <div id="hud-meter">
+            <span>LAPIS</span>
+            <span id="hud-meter-accent">00/10</span>
+            <span>·</span>
+            <span id="hud-clock">00.0s</span>
+          </div>
+        </div>
+        <div id="hud-bottom">
+          <div id="hud-caption"></div>
+        </div>
+      </div>
+
+      <div id="debug-panel">
+        <div class="debug-row">
+          <button id="debug-play" type="button">Pause</button>
+          <input
+            id="debug-scrub"
+            type="range"
+            min="0"
+            max="12"
+            step="0.01"
+            value="0"
+          />
+          <span id="debug-time">0.00 / 12.00s</span>
+        </div>
+        <div id="debug-telemetry">
+          <span>POS: <strong id="dbg-pos">[0, 0, 0]</strong></span>
+          <span>LOOKAT: <strong id="dbg-target">[0, 0, 0]</strong></span>
+          <span>CLOCK: <strong id="dbg-clock">preview</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <script type="module">
+      import * as THREE from "three";
+      import {
+        seededRandom,
+        clamp,
+        lerp,
+        segmentProgress,
+        easeInOutCubic,
+        easeOutCubic,
+        groundObject,
+        stackOnTop,
+        snapToGrid,
+        enableShadows,
+        createRiggedLighting,
+        createCameraPath,
+      } from "../assets/primitives/index.js";
+
+      // =========================================================================
+      // 1. COMPOSITION CONFIG
+      // =========================================================================
+      const DURATION = 12;
+      const FPS = 30;
+      const params = new URLSearchParams(window.location.search);
+      const IS_DEBUG = params.get("debug") === "1";
+      const IS_STATIC = params.get("static") === "1";
+
+      const PALETTE = {
+        grass: [0x74a557, 0x67944c],
+        dirt: [0x8c6239, 0x7a532f],
+        stone: [0x94a3b8, 0x7e8da2],
+        brick: [0xc85a32, 0xb24c28],
+        timber: [0xb6895b, 0x9e7349],
+        foliage: [0x4a7c44, 0x3d6838],
+        water: [0x4ea8c4, 0x3f93af],
+        wall: [0xf1f5f9, 0xe2e8f0],
+        dark: 0x0f172a,
+        amber: 0xf59e0b,
+      };
+
+      const CAPTIONS = [
+        {
+          start: 0.4,
+          end: 3.2,
+          text: "Di ujung tanjung karang, pondasi dermaga dan mercusuar ditata balok demi balok.",
+        },
+        {
+          start: 3.6,
+          end: 6.8,
+          text: "Tiang dan papan dermaga kayu menyatu lapis demi lapis saat perahu melintas di selat.",
+        },
+        {
+          start: 7.2,
+          end: 9.6,
+          text: "Ruang lentera dan atap merah terkunci sempurna — suar pesisir menyala memandu kapal.",
+        },
+        {
+          start: 9.9,
+          end: 11.7,
+          text: "Mercusuar pesisir dan dermaga kini berdiri kokoh mengawal jalur laut.",
+        },
+      ];
+
+      // =========================================================================
+      // 2. RENDERER, SCENE, CAMERA & LIGHTING RIG
+      // =========================================================================
+      const canvas = document.getElementById("webgl-canvas");
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        powerPreference: "high-performance",
+        preserveDrawingBuffer: true,
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(
+        42,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        220,
+      );
+
+      const lighting = createRiggedLighting(scene, renderer, {
+        preset: "daylight",
+        sunPosition: [22, 32, 14],
+        fogNear: 45,
+        fogFar: 130,
+        shadowMapSize: 2048,
+      });
+
+      // =========================================================================
+      // 3. DETERMINISTIC VOXEL HELPERS (BoxGeometry ONLY + Zero Z-Fighting)
+      // =========================================================================
+      const rng = seededRandom(20261205);
+      const pickShade = (pair) => (rng() < 0.52 ? pair[0] : pair[1]);
+
+      const voxelMat = new THREE.MeshStandardMaterial({
+        roughness: 0.85,
+        metalness: 0.0,
+        flatShading: true,
+      });
+
+      const occupiedUnit = new Set();
+      const occupiedHalf = new Set();
+
+      function keyOf(x, y, z) {
+        return `${Math.round(x * 4)},${Math.round(y * 4)},${Math.round(z * 4)}`;
+      }
+
+      const staticTerrainVoxels = [];
+      const waterVoxels = [];
+      const unitBuildVoxels = [];
+      const halfBuildVoxels = [];
+
+      function pushStaticVoxel(x, y, z, color) {
+        const k = keyOf(x, y, z);
+        if (occupiedUnit.has(k)) return;
+        occupiedUnit.add(k);
+        staticTerrainVoxels.push({ x, y, z, color });
+      }
+
+      function pushUnitBuild(x, y, z, color, start, dur = 0.42, drop = 3.2) {
+        const k = keyOf(x, y, z);
+        if (occupiedUnit.has(k)) return;
+        occupiedUnit.add(k);
+        unitBuildVoxels.push({ x, y, z, color, start, dur, drop });
+      }
+
+      function pushHalfBuild(x, y, z, color, start, dur = 0.36, drop = 2.6) {
+        const k = keyOf(x, y, z);
+        if (occupiedHalf.has(k)) return;
+        occupiedHalf.add(k);
+        halfBuildVoxels.push({ x, y, z, color, start, dur, drop });
+      }
+
+      // =========================================================================
+      // 4. WORLD BUILD: COASTAL HEADLAND, SEA, PIER, LIGHTHOUSE & PROPS
+      // =========================================================================
+      const worldRoot = new THREE.Group();
+      worldRoot.name = "world-root";
+      scene.add(worldRoot);
+
+      // Headland footprint: x in [-11, 2], z in [-8, 1] with carved coastline
+      function isLandCell(x, z) {
+        if (x < -11 || x > 2 || z < -8 || z > 1) return false;
+        // Trim far corners for natural stepped headland silhouette
+        if (x === -11 && (z === -8 || z === 1)) return false;
+        // Keep x = 2, z in [-1, 1] solid so the 3-unit pier landing connects flush
+        if (x === 2 && z <= -5) return false;
+        if (x === 1 && z <= -7) return false;
+        if (x <= -9 && z === 1) return false;
+        return true;
+      }
+
+      function isShoreStoneCell(x, z) {
+        if (!isLandCell(x, z)) return false;
+        return (
+          !isLandCell(x + 1, z) ||
+          !isLandCell(x - 1, z) ||
+          !isLandCell(x, z + 1) ||
+          !isLandCell(x, z - 1)
+        );
+      }
+
+      function isPathCell(x, z) {
+        // Cobblestone path connecting keeper hut (-8..-7), lighthouse (-2), and pier (2)
+        if (z === 0 && x >= -7 && x <= 1) return true;
+        if (x === -7 && z >= -1 && z <= 0) return true;
+        return false;
+      }
+
+      // 4A. Static Terrain & Sea Grid (x: [-11, 12], z: [-8, 9])
+      // Top surface of headland rests strictly at y = 0.0 (voxel center y = -0.5)
+      // Sea surface rests strictly at y = -1.0 (voxel center y = -1.5)
+      for (let x = -11; x <= 12; x++) {
+        for (let z = -8; z <= 9; z++) {
+          // Deep seabed / foundation layer (y in [-3.0, -2.0])
+          pushStaticVoxel(x, -2.5, z, pickShade(PALETTE.dirt));
+
+          if (isLandCell(x, z)) {
+            // Sub-surface cliff layer (y in [-2.0, -1.0])
+            const cliffColor = isShoreStoneCell(x, z)
+              ? pickShade(PALETTE.stone)
+              : pickShade(PALETTE.dirt);
+            pushStaticVoxel(x, -1.5, z, cliffColor);
+
+            // Top datum layer (y in [-1.0, 0.0], top face strictly at y = 0)
+            let topColor = pickShade(PALETTE.grass);
+            if (isPathCell(x, z)) {
+              topColor = pickShade(PALETTE.stone);
+            } else if (isShoreStoneCell(x, z) && x >= 0) {
+              topColor = pickShade(PALETTE.stone);
+            }
+            pushStaticVoxel(x, -0.5, z, topColor);
+          } else {
+            // Animated sea surface column (yBase = -1.5, top face ~ y = -1.0)
+            const isShallow =
+              isLandCell(x - 1, z) ||
+              isLandCell(x + 1, z) ||
+              isLandCell(x, z - 1) ||
+              isLandCell(x, z + 1);
+            waterVoxels.push({
+              x,
+              y: -1.5,
+              z,
+              color: isShallow ? PALETTE.water[0] : pickShade(PALETTE.water),
+              phase: x * 0.45 + z * 0.65,
+            });
+          }
+        }
+      }
+
+      // Coastal accent rock boulders on rocky edge (grounded on y = 0)
+      const coastalRocks = [
+        [1, 0.5, -4, PALETTE.stone],
+        [1, 0.5, -3, PALETTE.stone],
+        [-10, 0.5, -7, PALETTE.stone],
+        [-10, 1.5, -7, PALETTE.stone],
+        [-9, 0.5, -7, PALETTE.stone],
+      ];
+      for (const [rx, ry, rz, pair] of coastalRocks) {
+        pushUnitBuild(rx, ry, rz, pickShade(pair), 0.15 + rng() * 0.35, 0.45, 2.4);
+      }
+
+      // 4B. Zone 3 — Keeper's Coastal Cottage at (-9, 0, -1) [3x3 footprint]
+      // Layers drop sequentially t = 0.4s .. 1.9s
+      for (let ly = 0; ly < 2; ly++) {
+        const yCenter = ly + 0.5;
+        const tStart = 0.45 + ly * 0.42;
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dz = -1; dz <= 1; dz++) {
+            const wx = -9 + dx;
+            const wz = -1 + dz;
+            const isCorner = Math.abs(dx) === 1 && Math.abs(dz) === 1;
+            let color = pickShade(PALETTE.wall);
+            if (isCorner) color = pickShade(PALETTE.timber);
+            // Door facing east (+X) toward path
+            if (dx === 1 && dz === 0) color = PALETTE.dark;
+            // Warm window on south wall (+Z) at level 1
+            if (ly === 1 && dx === 0 && dz === 1) color = PALETTE.amber;
+            const stagger = (dx + 1) * 0.04 + (dz + 1) * 0.04;
+            pushUnitBuild(wx, yCenter, wz, color, tStart + stagger, 0.4, 2.6);
+          }
+        }
+      }
+      // Cottage pitched voxel roof (0.5-height stepped brick layers)
+      for (let gx = -10.25; gx <= -7.75; gx += 0.5) {
+        for (let gz = -2.25; gz <= 0.25; gz += 0.5) {
+          pushHalfBuild(
+            gx,
+            2.25,
+            gz,
+            pickShade(PALETTE.brick),
+            1.35 + rng() * 0.18,
+            0.35,
+            2.4,
+          );
+        }
+      }
+      for (let gx = -9.75; gx <= -8.25; gx += 0.5) {
+        for (let gz = -1.75; gz <= -0.25; gz += 0.5) {
+          pushHalfBuild(
+            gx,
+            2.75,
+            gz,
+            pickShade(PALETTE.brick),
+            1.62 + rng() * 0.15,
+            0.35,
+            2.4,
+          );
+        }
+      }
+      // Stone chimney on NW corner
+      pushHalfBuild(-10.25, 2.75, -2.25, PALETTE.stone[0], 1.85, 0.35, 2.0);
+      pushHalfBuild(-10.25, 3.25, -2.25, PALETTE.stone[1], 1.98, 0.35, 2.0);
+
+      // 4C. Zone 3B — Voxel Trees & Pier Crates (non-overlapping clearances >= 1.0)
+      function addVoxelTree(cx, cz, height, startTime) {
+        // Trunk
+        for (let h = 0; h < height; h++) {
+          pushUnitBuild(
+            cx,
+            h + 0.5,
+            cz,
+            pickShade(PALETTE.timber),
+            startTime + h * 0.18,
+            0.38,
+            2.4,
+          );
+        }
+        // Lower 3x3 foliage ring around top of trunk
+        const crownBaseY = height - 0.5;
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dz = -1; dz <= 1; dz++) {
+            if (dx === 0 && dz === 0) continue; // trunk occupies center
+            pushUnitBuild(
+              cx + dx,
+              crownBaseY,
+              cz + dz,
+              pickShade(PALETTE.foliage),
+              startTime + 0.42 + (Math.abs(dx) + Math.abs(dz)) * 0.06,
+              0.4,
+              2.5,
+            );
+          }
+        }
+        // Upper 3x3 foliage layer
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dz = -1; dz <= 1; dz++) {
+            if (Math.abs(dx) === 1 && Math.abs(dz) === 1) continue;
+            pushUnitBuild(
+              cx + dx,
+              crownBaseY + 1.0,
+              cz + dz,
+              pickShade(PALETTE.foliage),
+              startTime + 0.65,
+              0.4,
+              2.5,
+            );
+          }
+        }
+        // Crown peak
+        pushUnitBuild(
+          cx,
+          crownBaseY + 2.0,
+          cz,
+          PALETTE.foliage[0],
+          startTime + 0.85,
+          0.38,
+          2.5,
+        );
+      }
+
+      addVoxelTree(-9, -6, 2, 0.7);
+      addVoxelTree(1, -6, 2, 1.1);
+
+      // Grounded cargo crates near pier entrance (using groundObject & stackOnTop)
+      const shorePropsGroup = new THREE.Group();
+      const crateGeo = new THREE.BoxGeometry(0.65, 0.65, 0.65);
+      const crateMatA = new THREE.MeshStandardMaterial({
+        color: PALETTE.timber[0],
+        roughness: 0.85,
+      });
+      const crateMatB = new THREE.MeshStandardMaterial({
+        color: PALETTE.brick[0],
+        roughness: 0.85,
+      });
+
+      const crateA = new THREE.Mesh(crateGeo, crateMatA);
+      crateA.position.set(0.25, 0, 1.0);
+      groundObject(crateA, 0);
+      const crateB = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 0.55, 0.55),
+        crateMatB,
+      );
+      crateB.position.set(0.25, 0, 1.0);
+      stackOnTop(crateB, crateA, 0);
+
+      const cratePivot = new THREE.Group();
+      cratePivot.add(crateA, crateB);
+      enableShadows(cratePivot);
+      worldRoot.add(cratePivot);
+
+      // 4D. Zone 4 — Wooden Pier extending East (x: 3..9, z: -1..1, deck top y = 0.0)
+      // Built progressively from shore (x = 3) out to pier tip (x = 9) during t = 1.6s .. 5.5s
+      const pierXCols = [3, 5, 7, 9];
+      for (let i = 0; i < pierXCols.length; i++) {
+        const px = pierXCols[i];
+        const colBaseT = 1.6 + i * 0.42;
+
+        // Pilings on north (-1) and south (+1) sides, rising from seabed y = -2.0 up under deck
+        for (const pz of [-1, 1]) {
+          for (let py = -1.75; py <= -0.25; py += 0.5) {
+            const layerOrder = (py + 1.75) * 0.14;
+            pushHalfBuild(
+              px,
+              py,
+              pz,
+              pickShade(PALETTE.timber),
+              colBaseT + layerOrder,
+              0.35,
+              2.5,
+            );
+          }
+        }
+      }
+
+      // Pier deck planks & side stringers (x: 2.75 .. 9.25, z: -1.25 .. 1.25, top strictly at y = 0.0)
+      for (let x = 2.75; x <= 9.25; x += 0.5) {
+        const alongProgress = (x - 2.75) / 6.5;
+        const deckT = 2.5 + alongProgress * 1.9;
+        for (let z = -1.25; z <= 1.25; z += 0.5) {
+          // Under-deck stringer beam at outer edges (y = -0.5)
+          if (Math.abs(z) === 1.25) {
+            pushHalfBuild(
+              x,
+              -0.5,
+              z,
+              PALETTE.timber[1],
+              deckT - 0.32,
+              0.32,
+              2.2,
+            );
+          }
+          const plankColor =
+            Math.round(x * 2) % 2 === 0 ? PALETTE.timber[0] : PALETTE.timber[1];
+          pushHalfBuild(x, -0.25, z, plankColor, deckT, 0.35, 2.5);
+        }
+      }
+
+      // Clean mooring bollards aligned with pilings (x = 3, 5, 7, 9 on outer edge z = ±1.25)
+      for (let i = 0; i < pierXCols.length; i++) {
+        const px = pierXCols[i];
+        const bollardT = 4.2 + i * 0.22;
+        for (const pz of [-1.25, 1.25]) {
+          pushHalfBuild(px, 0.25, pz, PALETTE.timber[1], bollardT, 0.32, 2.0);
+          pushHalfBuild(px, 0.75, pz, PALETTE.dark, bollardT + 0.15, 0.28, 1.8);
+        }
+      }
+
+      // Pier tip lantern post at (x = 9, z = -1.25) rising cleanly from mooring bollard
+      pushHalfBuild(9, 1.25, -1.25, PALETTE.timber[0], 5.15, 0.32, 2.2);
+      pushHalfBuild(9, 1.75, -1.25, PALETTE.amber, 5.3, 0.32, 2.2);
+      pushHalfBuild(9, 2.25, -1.25, PALETTE.dark, 5.42, 0.3, 2.0);
+
+      // Pier tip glow light (activates once lantern voxel lands)
+      const pierLanternLight = new THREE.PointLight(PALETTE.amber, 0, 7.5, 1.6);
+      pierLanternLight.position.set(9, 1.75, -1.25);
+      worldRoot.add(pierLanternLight);
+
+      // 4E. Zone 2 — Coastal Lighthouse at (-4, 0, -3) [5x5 plinth, 10 units high]
+      // Built strictly layer-by-layer from bottom (y = 0) to roof finial (y = 10.75) during t = 2.2s .. 8.8s
+      const LH_X = -4;
+      const LH_Z = -3;
+
+      // Layer 0 (y = 0..1): 5x5 Stone Plinth
+      for (let dx = -2; dx <= 2; dx++) {
+        for (let dz = -2; dz <= 2; dz++) {
+          const isDoor = dx === 2 && dz === 0;
+          const color = isDoor ? PALETTE.dark : pickShade(PALETTE.stone);
+          const stagger = (Math.abs(dx) + Math.abs(dz)) * 0.04;
+          pushUnitBuild(LH_X + dx, 0.5, LH_Z + dz, color, 2.2 + stagger, 0.42, 3.0);
+        }
+      }
+
+      // Layer 1 (y = 1..2): Plus-shaped Stone Collar (21 blocks)
+      for (let dx = -2; dx <= 2; dx++) {
+        for (let dz = -2; dz <= 2; dz++) {
+          if (Math.abs(dx) === 2 && Math.abs(dz) === 2) continue;
+          let color = pickShade(PALETTE.stone);
+          if (dx === 2 && dz === 0) color = PALETTE.brick[0]; // Door lintel
+          const stagger = (Math.abs(dx) + Math.abs(dz)) * 0.04;
+          pushUnitBuild(LH_X + dx, 1.5, LH_Z + dz, color, 2.85 + stagger, 0.42, 3.0);
+        }
+      }
+
+      // Layers 2..6 (y = 2..7): 3x3 Striped Tower Shaft (White / Brick Red alternating)
+      for (let layerIdx = 0; layerIdx < 5; layerIdx++) {
+        const yCenter = 2.5 + layerIdx;
+        const isRedBand = layerIdx % 2 === 1;
+        const baseT = 3.55 + layerIdx * 0.55;
+
+        for (let dx = -1; dx <= 1; dx++) {
+          for (let dz = -1; dz <= 1; dz++) {
+            let color = isRedBand
+              ? pickShade(PALETTE.brick)
+              : pickShade(PALETTE.wall);
+
+            // Recessed window accent voxels on alternating faces
+            if (layerIdx === 1 && dx === 0 && dz === 1) color = PALETTE.dark;
+            if (layerIdx === 3 && dx === 1 && dz === 0) color = PALETTE.dark;
+            if (layerIdx === 2 && dx === -1 && dz === 0) color = PALETTE.dark;
+
+            const stagger = (dx + 1) * 0.05 + (dz + 1) * 0.05;
+            pushUnitBuild(
+              LH_X + dx,
+              yCenter,
+              LH_Z + dz,
+              color,
+              baseT + stagger,
+              0.4,
+              3.2,
+            );
+          }
+        }
+      }
+
+      // Layer 7 (y = 7.0 .. 8.0): 0.5-voxel Observation Balcony & Parapet Rail
+      // 7A: Balcony deck (y = 7.0..7.5, center 7.25) spanning 4x4m (8x8 half-voxels)
+      for (let hx = -1.75; hx <= 1.75; hx += 0.5) {
+        for (let hz = -1.75; hz <= 1.75; hz += 0.5) {
+          const isRim = Math.abs(hx) === 1.75 || Math.abs(hz) === 1.75;
+          const color = isRim ? PALETTE.stone[1] : PALETTE.stone[0];
+          const stagger = (Math.abs(hx) + Math.abs(hz)) * 0.04;
+          pushHalfBuild(
+            LH_X + hx,
+            7.25,
+            LH_Z + hz,
+            color,
+            6.35 + stagger,
+            0.35,
+            2.8,
+          );
+        }
+      }
+      // 7B: Balcony parapet corners & rail posts (y = 7.5..8.0, center 7.75)
+      for (let hx = -1.75; hx <= 1.75; hx += 0.5) {
+        for (let hz = -1.75; hz <= 1.75; hz += 0.5) {
+          const isRim = Math.abs(hx) === 1.75 || Math.abs(hz) === 1.75;
+          if (!isRim) continue;
+          const isCornerOrPost =
+            (Math.abs(hx) === 1.75 && Math.abs(hz) === 1.75) ||
+            Math.abs(hx) === 0.75 ||
+            Math.abs(hz) === 0.75;
+          if (!isCornerOrPost) continue;
+          pushHalfBuild(
+            LH_X + hx,
+            7.75,
+            LH_Z + hz,
+            PALETTE.dark,
+            6.72 + (Math.abs(hx) + Math.abs(hz)) * 0.03,
+            0.32,
+            2.5,
+          );
+        }
+      }
+
+      // Layer 8 (y = 7.5 .. 9.0): Lantern Room Steel Frame (4 dark corner columns + amber core)
+      for (const cx of [-1.25, 1.25]) {
+        for (const cz of [-1.25, 1.25]) {
+          pushHalfBuild(LH_X + cx, 7.75, LH_Z + cz, PALETTE.dark, 7.05, 0.32, 2.5);
+          pushHalfBuild(LH_X + cx, 8.25, LH_Z + cz, PALETTE.dark, 7.22, 0.32, 2.5);
+          pushHalfBuild(LH_X + cx, 8.75, LH_Z + cz, PALETTE.dark, 7.38, 0.32, 2.5);
+        }
+      }
+
+      // Layer 9-10 (y = 9.0 .. 10.75): Stepped Voxel Pyramid Roof & Finial
+      // Tier 1 (6x6 half-voxels, y = 9.25)
+      for (let hx = -1.25; hx <= 1.25; hx += 0.5) {
+        for (let hz = -1.25; hz <= 1.25; hz += 0.5) {
+          pushHalfBuild(
+            LH_X + hx,
+            9.25,
+            LH_Z + hz,
+            pickShade(PALETTE.brick),
+            7.65 + (Math.abs(hx) + Math.abs(hz)) * 0.03,
+            0.35,
+            2.8,
+          );
+        }
+      }
+      // Tier 2 (4x4 half-voxels, y = 9.75)
+      for (let hx = -0.75; hx <= 0.75; hx += 0.5) {
+        for (let hz = -0.75; hz <= 0.75; hz += 0.5) {
+          pushHalfBuild(
+            LH_X + hx,
+            9.75,
+            LH_Z + hz,
+            pickShade(PALETTE.brick),
+            8.02 + (Math.abs(hx) + Math.abs(hz)) * 0.03,
+            0.35,
+            2.8,
+          );
+        }
+      }
+      // Tier 3 (2x2 half-voxels, y = 10.25)
+      for (let hx = -0.25; hx <= 0.25; hx += 0.5) {
+        for (let hz = -0.25; hz <= 0.25; hz += 0.5) {
+          pushHalfBuild(
+            LH_X + hx,
+            10.25,
+            LH_Z + hz,
+            PALETTE.brick[0],
+            8.35,
+            0.34,
+            2.6,
+          );
+        }
+      }
+      // Top Finial Cap (single half-voxel at center (-4, 10.75, -3))
+      pushHalfBuild(LH_X, 10.75, LH_Z, PALETTE.amber, 8.6, 0.35, 2.5);
+
+      // Rotating Beacon Core & Voxel Light Beams inside Lantern Room (strictly BoxGeometry!)
+      const beaconPivot = new THREE.Group();
+      beaconPivot.position.set(LH_X, 7.5, LH_Z);
+
+      const beaconPedestal = new THREE.Mesh(
+        new THREE.BoxGeometry(0.9, 0.35, 0.9),
+        new THREE.MeshStandardMaterial({ color: PALETTE.dark, roughness: 0.85 }),
+      );
+      groundObject(beaconPedestal, 0);
+      beaconPivot.add(beaconPedestal);
+
+      const beaconCoreMat = new THREE.MeshStandardMaterial({
+        color: PALETTE.amber,
+        emissive: PALETTE.amber,
+        emissiveIntensity: 0.0,
+        roughness: 0.4,
+      });
+      const beaconCore = new THREE.Mesh(
+        new THREE.BoxGeometry(0.85, 0.85, 0.85),
+        beaconCoreMat,
+      );
+      stackOnTop(beaconCore, beaconPedestal, 0);
+      beaconPivot.add(beaconCore);
+
+      // Stepped voxel light beam bars extending opposite sides of the rotating lantern
+      const beamMat = new THREE.MeshStandardMaterial({
+        color: PALETTE.amber,
+        emissive: PALETTE.amber,
+        emissiveIntensity: 1.5,
+        transparent: true,
+        opacity: 0.0,
+        roughness: 0.45,
+      });
+      const beamA = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.32, 0.32), beamMat);
+      beamA.position.set(1.7, beaconCore.position.y, 0);
+      const beamB = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.32, 0.32), beamMat);
+      beamB.position.set(-1.7, beaconCore.position.y, 0);
+      beaconPivot.add(beamA, beamB);
+
+      const lighthouseLight = new THREE.PointLight(PALETTE.amber, 0, 22, 1.4);
+      lighthouseLight.position.set(0, beaconCore.position.y, 0);
+      beaconPivot.add(lighthouseLight);
+
+      worldRoot.add(beaconPivot);
+
+      // =========================================================================
+      // 5. INSTANCED VOXEL MESHES (Static Terrain, Animated Water, Layered Builds)
+      // =========================================================================
+      function createInstancedFromList(list, boxSize) {
+        const geo = new THREE.BoxGeometry(boxSize, boxSize, boxSize);
+        const mesh = new THREE.InstancedMesh(geo, voxelMat, list.length);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+
+        const dummy = new THREE.Object3D();
+        const color = new THREE.Color();
+        list.forEach((v, i) => {
+          dummy.position.set(v.x, v.y, v.z);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          mesh.setMatrixAt(i, dummy.matrix);
+          mesh.setColorAt(i, color.setHex(v.color));
+        });
+        mesh.instanceMatrix.needsUpdate = true;
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+        return mesh;
+      }
+
+      const terrainMesh = createInstancedFromList(staticTerrainVoxels, 1.0);
+      terrainMesh.name = "static-terrain";
+      worldRoot.add(terrainMesh);
+
+      const waterMesh = createInstancedFromList(waterVoxels, 1.0);
+      waterMesh.name = "sea-water";
+      waterMesh.castShadow = false;
+      worldRoot.add(waterMesh);
+
+      const unitBuildMesh = createInstancedFromList(unitBuildVoxels, 1.0);
+      unitBuildMesh.name = "unit-build-voxels";
+      worldRoot.add(unitBuildMesh);
+
+      const halfBuildMesh = createInstancedFromList(halfBuildVoxels, 0.5);
+      halfBuildMesh.name = "half-build-voxels";
+      worldRoot.add(halfBuildMesh);
+
+      // =========================================================================
+      // 6. MOVING VOXEL ACTORS: SMALL VOXEL BOAT & BLOCKY CLOUDS
+      // =========================================================================
+      const boatRoot = new THREE.Group();
+      boatRoot.name = "voxel-boat";
+
+      // Build boat along +X bow using BoxGeometry + groundObject + stackOnTop
+      const boatHull = new THREE.Mesh(
+        new THREE.BoxGeometry(2.4, 0.5, 1.3),
+        new THREE.MeshStandardMaterial({ color: PALETTE.timber[0], roughness: 0.85 }),
+      );
+      groundObject(boatHull, 0);
+      boatRoot.add(boatHull);
+
+      const boatBow = new THREE.Mesh(
+        new THREE.BoxGeometry(0.6, 0.5, 0.8),
+        new THREE.MeshStandardMaterial({ color: PALETTE.timber[1], roughness: 0.85 }),
+      );
+      boatBow.position.set(1.5, 0, 0);
+      groundObject(boatBow, 0);
+      boatRoot.add(boatBow);
+
+      const boatTrim = new THREE.Mesh(
+        new THREE.BoxGeometry(2.5, 0.2, 1.4),
+        new THREE.MeshStandardMaterial({ color: PALETTE.brick[0], roughness: 0.85 }),
+      );
+      stackOnTop(boatTrim, boatHull, 0);
+      boatRoot.add(boatTrim);
+
+      const boatCabin = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 0.7, 0.9),
+        new THREE.MeshStandardMaterial({ color: PALETTE.wall[0], roughness: 0.85 }),
+      );
+      boatCabin.position.set(-0.2, 0, 0);
+      stackOnTop(boatCabin, boatTrim, 0);
+      boatRoot.add(boatCabin);
+
+      const boatWindow = new THREE.Mesh(
+        new THREE.BoxGeometry(1.16, 0.28, 0.55),
+        new THREE.MeshStandardMaterial({ color: PALETTE.dark, roughness: 0.85 }),
+      );
+      boatWindow.position.set(-0.2, boatCabin.position.y + 0.08, 0);
+      boatRoot.add(boatWindow);
+
+      const boatRoof = new THREE.Mesh(
+        new THREE.BoxGeometry(1.25, 0.25, 1.05),
+        new THREE.MeshStandardMaterial({ color: PALETTE.brick[1], roughness: 0.85 }),
+      );
+      boatRoof.position.set(-0.2, 0, 0);
+      stackOnTop(boatRoof, boatCabin, 0);
+      boatRoot.add(boatRoof);
+
+      const boatFunnel = new THREE.Mesh(
+        new THREE.BoxGeometry(0.35, 0.55, 0.35),
+        new THREE.MeshStandardMaterial({ color: PALETTE.dark, roughness: 0.85 }),
+      );
+      boatFunnel.position.set(-0.55, 0, 0);
+      stackOnTop(boatFunnel, boatRoof, 0);
+      boatRoot.add(boatFunnel);
+
+      const boatBowLight = new THREE.Mesh(
+        new THREE.BoxGeometry(0.25, 0.25, 0.25),
+        new THREE.MeshStandardMaterial({
+          color: PALETTE.amber,
+          emissive: PALETTE.amber,
+          emissiveIntensity: 0.8,
+          roughness: 0.6,
+        }),
+      );
+      boatBowLight.position.set(1.5, 0, 0);
+      stackOnTop(boatBowLight, boatBow, 0);
+      boatRoot.add(boatBowLight);
+
+      // Boat voxel smoke puffs (children of boatRoot, animated deterministically from t)
+      const smokeGeo = new THREE.BoxGeometry(0.32, 0.32, 0.32);
+      const smokeMat = new THREE.MeshStandardMaterial({
+        color: PALETTE.wall[1],
+        roughness: 0.9,
+      });
+      const smokePuffs = [0, 1, 2].map((idx) => {
+        const puff = new THREE.Mesh(smokeGeo, smokeMat);
+        boatRoot.add(puff);
+        return { mesh: puff, offset: idx / 3 };
+      });
+
+      // Boat voxel wake foam blocks in sea channel
+      const wakeGeo = new THREE.BoxGeometry(0.4, 0.25, 0.4);
+      const wakeMat = new THREE.MeshStandardMaterial({
+        color: PALETTE.wall[0],
+        roughness: 0.85,
+      });
+      const wakeBlocks = Array.from({ length: 6 }, (_, i) => {
+        const w = new THREE.Mesh(wakeGeo, wakeMat);
+        worldRoot.add(w);
+        return { mesh: w, idx: i };
+      });
+
+      enableShadows(boatRoot);
+      worldRoot.add(boatRoot);
+
+      // Blocky Voxel Clouds floating in the northern background sky (fully inside frame)
+      const cloudDefs = [
+        { baseX: -8, y: 9.6, z: -7.5, blocks: [[0,0,0],[1,0,0],[2,0,0],[1,1,0],[0,0,1],[1,0,1]] },
+        { baseX: 1, y: 10.4, z: -8.0, blocks: [[0,0,0],[1,0,0],[2,0,0],[3,0,0],[1,1,0],[2,1,0],[1,0,1],[2,0,1]] },
+        { baseX: 8, y: 9.2, z: -6.5, blocks: [[0,0,0],[1,0,0],[2,0,0],[1,1,0]] },
+      ];
+      const cloudGroup = new THREE.Group();
+      const cloudGeo = new THREE.BoxGeometry(0.95, 0.85, 0.95);
+      const cloudGroups = cloudDefs.map((cd, cIdx) => {
+        const g = new THREE.Group();
+        cd.blocks.forEach(([bx, by, bz], bIdx) => {
+          const m = new THREE.Mesh(
+            cloudGeo,
+            new THREE.MeshStandardMaterial({
+              color: bIdx % 2 === 0 ? PALETTE.wall[0] : PALETTE.wall[1],
+              roughness: 0.9,
+            }),
+          );
+          m.position.set(bx, by, bz);
+          g.add(m);
+        });
+        g.position.set(cd.baseX, cd.y, cd.z);
+        snapToGrid(g, 0.5);
+        enableShadows(g, { cast: true, receive: false });
+        cloudGroup.add(g);
+        return { group: g, baseX: cd.baseX, baseY: cd.y, speed: 0.22 + cIdx * 0.05 };
+      });
+      worldRoot.add(cloudGroup);
+
+      // Fit directional shadow frustum tightly around the complete resting world BEFORE initial renderAt(0)
+      lighting.fitShadowsToWorld(worldRoot, 4);
+
+      // =========================================================================
+      // 7. ONE-TAKE CAMERA RAIL (16:9 Harbor Sweep — Full Frame Margin Safe)
+      // =========================================================================
+      const cameraPath = createCameraPath({
+        points: [
+          [17.5, 12.2, 17.5], // Establishing: elevated SE 3/4 view of headland & sea
+          [12.0, 8.2, 17.2],  // Approach: pier planks & boat gliding clearly above caption
+          [6.8, 10.0, 14.2],  // Hero Detail: lighthouse crown, balcony & lantern reveal
+          [-10.5, 12.0, 18.0], // Resolution: full SW wide composition with sky & caption margins
+        ],
+        targets: [
+          [-0.5, 2.6, -0.5],
+          [1.2, 2.4, 1.0],
+          [-2.6, 5.8, -2.2],
+          [0.0, 4.0, -0.5],
+        ],
+      });
+
+      // =========================================================================
+      // 8. DEBUG HELPERS
+      // =========================================================================
+      const debugPanel = document.getElementById("debug-panel");
+      const debugScrub = document.getElementById("debug-scrub");
+      const debugPlayBtn = document.getElementById("debug-play");
+      const debugTimeLabel = document.getElementById("debug-time");
+      const dbgPos = document.getElementById("dbg-pos");
+      const dbgTarget = document.getElementById("dbg-target");
+      const dbgClock = document.getElementById("dbg-clock");
+
+      if (IS_DEBUG) {
+        debugPanel.classList.add("visible");
+        debugScrub.max = String(DURATION);
+        scene.add(new THREE.AxesHelper(6));
+        scene.add(cameraPath.createDebugVisual());
+      }
+
+      // =========================================================================
+      // 9. DETERMINISTIC RENDER FUNCTION — renderAt(t)
+      // =========================================================================
+      const hudBadge = document.getElementById("hud-badge");
+      const hudMeter = document.getElementById("hud-meter");
+      const hudMeterAccent = document.getElementById("hud-meter-accent");
+      const hudClock = document.getElementById("hud-clock");
+      const hudCaption = document.getElementById("hud-caption");
+
+      const dummy = new THREE.Object3D();
+      let currentTime = 0;
+
+      function fmtVec(v) {
+        return `[${v.x.toFixed(2)}, ${v.y.toFixed(2)}, ${v.z.toFixed(2)}]`;
+      }
+
+      function updateInstancedBuild(mesh, list, t) {
+        for (let i = 0; i < list.length; i++) {
+          const v = list[i];
+          if (t < v.start) {
+            dummy.position.set(v.x, -12, v.z);
+            dummy.scale.set(0.0001, 0.0001, 0.0001);
+          } else {
+            const p = segmentProgress(t, v.start, v.dur);
+            const eased = easeOutCubic(p);
+            const dropY = v.y + (1 - eased) * v.drop;
+            const s = p < 0.12 ? lerp(0.5, 1.0, p / 0.12) : 1.0;
+            dummy.position.set(v.x, dropY, v.z);
+            dummy.scale.set(s, s, s);
+          }
+          dummy.updateMatrix();
+          mesh.setMatrixAt(i, dummy.matrix);
+        }
+        mesh.instanceMatrix.needsUpdate = true;
+      }
+
+      function computeBoatTransform(timeSec) {
+        const travelU = easeInOutCubic(segmentProgress(timeSec, 0.4, 11.2));
+        const bx = lerp(-9.8, 9.5, travelU);
+        const bz = 5.2 + Math.sin(travelU * Math.PI * 1.4) * 0.55;
+        const by = -1.02 + Math.sin(timeSec * 3.4) * 0.055;
+        return { bx, by, bz };
+      }
+
+      function renderAt(rawTime) {
+        const t = clamp(Number(rawTime) || 0, 0, DURATION);
+        currentTime = t;
+
+        // 1. Camera glide along 1-world rail
+        const camProgress = easeInOutCubic(t / DURATION);
+        const { pos, target } = cameraPath.apply(camera, camProgress);
+
+        // 2. Layered block-drop assembly (unit & half-unit voxels)
+        updateInstancedBuild(unitBuildMesh, unitBuildVoxels, t);
+        updateInstancedBuild(halfBuildMesh, halfBuildVoxels, t);
+
+        // 3. Cargo crates drop smoothly near pier entrance (t = 4.6s .. 5.2s)
+        const crateP = easeOutCubic(segmentProgress(t, 4.6, 0.55));
+        cratePivot.visible = t >= 4.6;
+        cratePivot.position.y = (1 - crateP) * 2.2;
+
+        // 4. Stepped voxel sea waves (pure sin of t)
+        for (let i = 0; i < waterVoxels.length; i++) {
+          const w = waterVoxels[i];
+          const waveOffset = Math.sin(t * 2.4 + w.phase) * 0.075;
+          dummy.position.set(w.x, w.y + waveOffset, w.z);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          waterMesh.setMatrixAt(i, dummy.matrix);
+        }
+        waterMesh.instanceMatrix.needsUpdate = true;
+
+        // 5. Small voxel boat gliding through the sea channel
+        const currBoat = computeBoatTransform(t);
+        const aheadBoat = computeBoatTransform(clamp(t + 0.08, 0, DURATION));
+        const heading = Math.atan2(-(aheadBoat.bz - currBoat.bz), aheadBoat.bx - currBoat.bx);
+
+        boatRoot.position.set(currBoat.bx, currBoat.by, currBoat.bz);
+        boatRoot.rotation.set(
+          Math.cos(t * 3.0) * 0.025,
+          heading,
+          Math.sin(t * 2.6) * 0.04,
+        );
+
+        // Boat smoke puffs rising deterministically from funnel
+        for (const item of smokePuffs) {
+          const cycle = (t * 0.95 + item.offset) % 1;
+          const s = (1 - cycle) * 0.95 + 0.15;
+          item.mesh.position.set(
+            -0.55 - cycle * 1.15,
+            1.95 + cycle * 1.15,
+            Math.sin(cycle * Math.PI * 2) * 0.08,
+          );
+          item.mesh.scale.setScalar(s);
+        }
+
+        // Boat wake foam trailing cleanly behind stern
+        for (const wb of wakeBlocks) {
+          const lagTime = clamp(t - (wb.idx + 1.5) * 0.16, 0, DURATION);
+          const lagPos = computeBoatTransform(lagTime);
+          const spread = (wb.idx % 2 === 0 ? 1 : -1) * (0.28 + wb.idx * 0.08);
+          const fadeScale = clamp(1 - wb.idx * 0.12, 0.25, 1.0);
+          wb.mesh.position.set(
+            lagPos.bx - 1.55,
+            -0.92 + Math.sin(t * 4.5 + wb.idx) * 0.04,
+            lagPos.bz + spread,
+          );
+          wb.mesh.scale.setScalar(fadeScale);
+          wb.mesh.visible = t > 0.7;
+        }
+
+        // 6. Lighthouse lantern & pier tip lantern ignition + rotation
+        const beaconAppear = segmentProgress(t, 7.2, 0.45);
+        beaconPivot.visible = t >= 7.2;
+        beaconPivot.position.y = 7.5 + (1 - easeOutCubic(beaconAppear)) * 2.4;
+
+        const beaconGlow = easeOutCubic(segmentProgress(t, 7.8, 0.7));
+        beaconPivot.rotation.y = (t - 7.8) * 1.45;
+        beaconCoreMat.emissiveIntensity = beaconGlow * 1.8;
+        beamMat.opacity = beaconGlow * 0.65;
+        lighthouseLight.intensity = beaconGlow * 5.0;
+
+        const pierGlow = easeOutCubic(segmentProgress(t, 5.5, 0.5));
+        pierLanternLight.intensity = pierGlow * 2.6;
+
+        // 7. Drifting blocky clouds
+        for (const c of cloudGroups) {
+          c.group.position.x = c.baseX + t * c.speed;
+          c.group.position.y = c.baseY + Math.sin(t * 0.8 + c.baseX) * 0.12;
+        }
+
+        // 8. Deterministic 2D HUD overlays
+        const hudIn = easeOutCubic(segmentProgress(t, 0.2, 0.45));
+        hudBadge.style.opacity = hudIn.toFixed(3);
+        hudMeter.style.opacity = hudIn.toFixed(3);
+
+        // Layer readout tracks lighthouse + pier build progress (00/10 .. 10/10)
+        const layersBuilt = Math.min(
+          10,
+          Math.floor(segmentProgress(t, 0.45, 8.35) * 10.2),
+        );
+        hudMeterAccent.textContent = `${String(layersBuilt).padStart(2, "0")}/10`;
+        hudClock.textContent = `${t.toFixed(1)}s`;
+
+        const activeCaption = CAPTIONS.find((c) => t >= c.start && t <= c.end);
+        if (activeCaption) {
+          hudCaption.textContent = activeCaption.text;
+          const fadeIn = segmentProgress(t, activeCaption.start, 0.22);
+          const fadeOut = 1 - segmentProgress(t, activeCaption.end - 0.22, 0.22);
+          hudCaption.style.opacity = Math.min(fadeIn, fadeOut).toFixed(3);
+        } else {
+          hudCaption.style.opacity = "0";
+        }
+
+        renderer.render(scene, camera);
+
+        if (IS_DEBUG) {
+          debugScrub.value = t.toFixed(2);
+          debugTimeLabel.textContent = `${t.toFixed(2)} / ${DURATION.toFixed(2)}s`;
+          dbgPos.textContent = fmtVec(pos);
+          dbgTarget.textContent = fmtVec(target);
+        }
+      }
+
+      // =========================================================================
+      // 10. HYPERFRAMES & EXTERNAL CLOCK BRIDGE
+      // =========================================================================
+      let isExternalClock = IS_STATIC;
+      let isPlaying = !IS_STATIC;
+      let playOrigin = performance.now();
+      let rafId = null;
+
+      function stopPreviewLoop(clockSource = "external") {
+        isExternalClock = true;
+        isPlaying = false;
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        if (IS_DEBUG) {
+          debugPlayBtn.textContent = "Play";
+          dbgClock.textContent = clockSource;
+        }
+      }
+
+      window.addEventListener("hf-seek", (event) => {
+        stopPreviewLoop("hf-seek");
+        const time = event?.detail?.time ?? 0;
+        renderAt(time);
+      });
+
+      window.__dolly = {
+        duration: DURATION,
+        fps: FPS,
+        seek(t) {
+          stopPreviewLoop("snap/api");
+          renderAt(t);
+        },
+        getCameraEnd() {
+          const pos = cameraPath.getPoint(1);
+          const target = cameraPath.getTarget(1);
+          return {
+            position: [
+              Number(pos.x.toFixed(3)),
+              Number(pos.y.toFixed(3)),
+              Number(pos.z.toFixed(3)),
+            ],
+            target: [
+              Number(target.x.toFixed(3)),
+              Number(target.y.toFixed(3)),
+              Number(target.z.toFixed(3)),
+            ],
+          };
+        },
+      };
+
+      function tickPreview(now) {
+        if (isExternalClock || !isPlaying) return;
+        const elapsed = ((now - playOrigin) / 1000) % DURATION;
+        renderAt(elapsed);
+        rafId = requestAnimationFrame(tickPreview);
+      }
+
+      if (IS_DEBUG) {
+        debugScrub.addEventListener("input", () => {
+          isPlaying = false;
+          isExternalClock = false;
+          if (rafId !== null) cancelAnimationFrame(rafId);
+          debugPlayBtn.textContent = "Play";
+          dbgClock.textContent = "scrub";
+          renderAt(parseFloat(debugScrub.value));
+        });
+
+        debugPlayBtn.addEventListener("click", () => {
+          isExternalClock = false;
+          isPlaying = !isPlaying;
+          debugPlayBtn.textContent = isPlaying ? "Pause" : "Play";
+          dbgClock.textContent = isPlaying ? "preview" : "paused";
+          if (isPlaying) {
+            playOrigin = performance.now() - currentTime * 1000;
+            rafId = requestAnimationFrame(tickPreview);
+          } else if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+          }
+        });
+      }
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight, false);
+        renderAt(currentTime);
+      });
+
+      // Initial deterministic render at t = 0
+      renderAt(0);
+      if (!isExternalClock && isPlaying) {
+        playOrigin = performance.now();
+        rafId = requestAnimationFrame(tickPreview);
+      }
+    </script>
+  </body>
+</html>

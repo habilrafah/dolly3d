@@ -20,7 +20,7 @@ const MIME_TYPES = {
 function parseArgs(argv) {
   const args = {
     file: "assets/starter.html",
-    out: ".qa-snaps",
+    out: null,
     ratio: "16:9",
     points: [0, 0.25, 0.5, 0.75, 1],
     debug: false,
@@ -51,6 +51,15 @@ function parseArgs(argv) {
     } else if (key === "--debug") {
       args.debug = true;
     }
+  }
+
+  if (!args.out) {
+    const parsed = path.parse(args.file);
+    const slug =
+      parsed.name === "index" && parsed.dir
+        ? path.basename(parsed.dir)
+        : parsed.name;
+    args.out = path.join(".qa-snaps", slug || "scene");
   }
 
   return args;
