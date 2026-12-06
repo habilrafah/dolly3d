@@ -4,7 +4,7 @@
 
 Build deterministic, frame-accurate 3D animated videos inside **one continuous world** with a moving dolly camera — powered purely by **Three.js + HyperFrames**, zero external 3D modeling software required.
 
-[![Version](https://img.shields.io/badge/version-0.1.1-111827?style=flat-square)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.2.0-111827?style=flat-square)](./CHANGELOG.md)
 
 [Why](#why) · [Style Gallery](#style-gallery) · [1-World Continuity](#1-world-continuity) · [Workflow](#workflow) · [Install](#install) · [Example Prompts](#example-prompts) · [FAQ](#faq)
 
@@ -92,8 +92,10 @@ npx serve .
 # 2. Automated 5-frame Visual Self-QA
 node scripts/snap.mjs --file examples/diorama-toy.html --ratio 9:16
 
-# 3. Frame-accurate MP4 export via HyperFrames
-npx hyperframes render --gpu
+# 3. Frame-accurate MP4 export via HyperFrames (+ optional VO/BGM/SFX mix)
+npm run export -- --file assets/starter.html --ratio 16:9 --gpu
+# With Voice-Over transcript:
+# npm run export -- --file episodes/ep01/index.html --ratio 9:16 --transcript episodes/ep01/vo-transcript.json --gpu
 ```
 
 ---
@@ -147,7 +149,7 @@ No. All three launch styles are designed for pure procedural Three.js code so AI
 `npx serve` redirects `.html` URLs to clean paths and strips query strings. Press **`D`** anytime to toggle the debug panel (and **`G`** to toggle TikTok/Reels & 16:9 safe-zone guides), or open the clean URL directly (`http://localhost:3000/assets/starter#debug`).
 
 **How do I export a finished MP4?**
-Because every `dolly3d` scene is driven purely by `hf-seek` and `renderAt(t)`, point HyperFrames at the HTML file and run `npx hyperframes render --gpu`.
+Because every `dolly3d` scene registers a deterministic timeline via `mountDollyRuntime()`, run the unified export CLI (`npm run export -- --file <scene.html> --ratio <16:9|9:16> --gpu`). Pass `--transcript <vo-transcript.json>` to automatically mix Voice-Over, BGM, and timed SFX via FFmpeg.
 
 ---
 

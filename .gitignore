@@ -159,3 +159,4 @@ vite.config.ts.timestamp-*
 # dolly3d temporary QA captures & renders
 .qa-snaps/
 out/
+renders/

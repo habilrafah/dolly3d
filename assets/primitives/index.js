@@ -19,3 +19,7 @@ export {
 export { LIGHTING_PRESETS, createRiggedLighting } from "./lighting.js";
 
 export { createCameraPath } from "./camera-path.js";
+
+export { createTimeline, loadTranscript } from "./timeline.js";
+
+export { mountDollyRuntime } from "./runtime.js";

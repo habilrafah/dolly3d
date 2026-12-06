@@ -1,0 +1,50 @@
+{
+  "version": "1.0",
+  "language": "id",
+  "duration": 10.0,
+  "fps": 30,
+  "audio": {
+    "vo": null,
+    "bgm": null,
+    "bgmVolume": 0.18,
+    "sfx": []
+  },
+  "beats": [
+    {
+      "id": "establishing",
+      "start": 0.0,
+      "end": 3.5,
+      "label": "Establishing world & central house pop-in"
+    },
+    {
+      "id": "surroundings",
+      "start": 3.5,
+      "end": 7.0,
+      "label": "Trees, crate, and camera orbit"
+    },
+    {
+      "id": "handoff",
+      "start": 7.0,
+      "end": 10.0,
+      "label": "Resolution & Episode 2 camera handoff"
+    }
+  ],
+  "words": [
+    { "word": "Satu", "start": 0.4, "end": 0.72 },
+    { "word": "dunia", "start": 0.74, "end": 1.12, "emphasis": true },
+    { "word": "tiga", "start": 1.14, "end": 1.45 },
+    { "word": "dimensi", "start": 1.47, "end": 2.02, "emphasis": true },
+    { "word": "persisten,", "start": 2.04, "end": 2.85 },
+    { "word": "semua", "start": 3.8, "end": 4.2 },
+    { "word": "elemen", "start": 4.22, "end": 4.72 },
+    { "word": "napak", "start": 4.74, "end": 5.2, "emphasis": true },
+    { "word": "tepat", "start": 5.22, "end": 5.65 },
+    { "word": "di", "start": 5.67, "end": 5.85 },
+    { "word": "permukaan.", "start": 5.87, "end": 6.75 },
+    { "word": "Sinkron", "start": 7.2, "end": 7.75, "emphasis": true },
+    { "word": "penuh", "start": 7.77, "end": 8.15 },
+    { "word": "untuk", "start": 8.17, "end": 8.55 },
+    { "word": "ekspor", "start": 8.57, "end": 9.05 },
+    { "word": "video.", "start": 9.07, "end": 9.65, "emphasis": true }
+  ]
+}

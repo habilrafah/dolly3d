@@ -2,6 +2,20 @@
 
 All notable changes to **dolly3d** will be documented in this file.
 
+## [0.2.0] - 2026-12-07
+
+### Added
+
+- **Beat-Driven Timeline (`assets/primitives/timeline.js`):** `createTimeline` and `loadTranscript` helpers driven strictly by `t`, reading `vo-transcript.json` beats and word-level timestamps.
+- **Zero-Lint Runtime Bridge (`assets/primitives/runtime.js`):** Extracted `mountDollyRuntime()` to handle `window.__timelines` registration for HyperFrames, `hf-seek`, `window.__dolly`, browser VO preview, and `D`/`G` debug overlays cleanly outside inline HTML.
+- **Unified Export CLI (`scripts/render.mjs` + `npm run export`):** One-command MP4 export wrapping `hyperframes render` with automatic FFmpeg multi-track mixing (VO + BGM + timed SFX) and `--dry-run` inspection.
+- **Audio & VO Sync Guide (`references/core/audio-vo-sync.md` + `assets/sample-vo-transcript.json`):** Standard transcript schema, beat-driven choreography rules, and HyperFrames root attribute contract.
+
+### Changed
+
+- **Starter Template (`assets/starter.html`):** Migrated to `/assets/primitives/index.js`, explicit HyperFrames composition attributes, `mountDollyRuntime()`, and `JetBrains Mono` debug typography — passing `hyperframes lint` with 0 errors.
+- **Workflow (`SKILL.md`):** Added `vo-transcript.json` intake, zero-lint runtime rules, and unified `npm run export` handoff command.
+
 ## [0.1.1] - 2026-12-06
 
 ### Added

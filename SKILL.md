@@ -33,6 +33,7 @@ Before writing any scene code, read:
    - `references/core/spatial-rules.md` (grounding, scale, non-overlapping footprints)
    - `references/core/visual-qa.md` (mandatory Playwright self-QA protocol)
    - `references/core/world-state.md` _(required whenever creating or continuing a multi-episode series)_
+   - `references/core/audio-vo-sync.md` — Load whenever Voice-Over, `vo-transcript.json`, BGM/SFX, or MP4 export is requested.
 2. **Exactly ONE style pack** from `references/styles/`.
 3. **Starter & primitives:** Inspect `assets/starter.html` and `assets/primitives/index.js` so all builds reuse the tested helpers.
 
@@ -45,6 +46,7 @@ Before writing any scene code, read:
 - Check the workspace for an existing `world-state.json`.
   - If continuing Episode `N + 1`, **lock the `style`** from `world-state.json`, match the opening camera to `cameraEnd`, preserve all previously built `zones[]` at full scale (`scale = 1`), and place new constructions in an unoccupied `(x, z)` lot.
 - Confirm the core parameters: **topic/story**, **style**, **duration (seconds)**, **aspect ratio (`16:9` or `9:16`)**, and whether this is a standalone video or Episode `N` of a persistent world.
+- Check whether the user supplied a `vo-transcript.json` or narration audio track; if present, derive scene duration and choreography beats directly from it.
 
 ### Stage B — Style Brief (STOP & Wait for Approval)
 
@@ -64,6 +66,10 @@ Wait for the user's approval or edits before proceeding to Stage C.
 - Expose `window.__dolly` (`duration`, `fps`, `seek(t)`, `getCameraEnd()`) and listen to `hf-seek`.
 - Save the output as a clean episode HTML file (e.g., `episodes/ep01/index.html` or `index.html`, ensuring the relative path to `primitives/index.js` resolves cleanly or inlining the needed helpers if delivering a standalone folder).
 - If episodic, write or update world-state.json immediately alongside the HTML file using the final point and target of your cameraPath as cameraEnd.
+- Declare explicit HyperFrames root attributes on `#stage` (`data-composition-id`, `data-width`, `data-height`, `data-fps`, `data-duration`) matching the target ratio (`1920x1080`, `1080x1920`, or `1080x1080`).
+- When `vo-transcript.json` is provided, use `createTimeline()` to drive all major reveals and camera beats instead of hardcoded seconds.
+- Always import primitives from the root-relative path `/assets/primitives/index.js` (never relative `./primitives/...` or `../assets/...`) so both `npx serve .`, `scripts/snap.mjs`, and `hyperframes render -c <file>` resolve modules without 404s.
+- Always wire the scene through `mountDollyRuntime()` and register `window.__timelines[COMPOSITION_ID] = runtime.timelineController;` instead of writing inline `requestAnimationFrame` or `performance.now()` loops inside the HTML file.
 
 ### Stage D — Visual Self-QA & Handoff
 
@@ -71,10 +77,9 @@ Wait for the user's approval or edits before proceeding to Stage C.
    ```bash
    node scripts/snap.mjs --file <path-to-scene.html> --ratio <16:9|9:16> [--update-state <path-to-world-state.json>]
    ```
-2. Open and visually inspect **all 5 PNGs** in `.qa-snaps/` plus `.qa-snaps/report.json` against the checklist in `references/core/visual-qa.md`.
-3. If any frame fails (runtime error, blank WebGL, floating mesh, camera clipping, cropped subject, overlapping HUD, or style violation), **fix the code and re-run `snap.mjs`** before delivering.
-4. Check the terminal output (errors count and synced cameraEnd) rather than opening hidden dot-folders if your IDE restricts reading .gitignored paths.
-5. Deliver the file along with exact local preview (`?debug=1`) and HyperFrames MP4 render (`npx hyperframes render --gpu`) commands.
+2. Check the terminal output for runtime error counts and synced cameraEnd, and visually inspect all 5 PNGs inside .qa-snaps/<scene-slug>/ against the checklist in references/core/visual-qa.md (avoid relying on reading hidden .gitignored JSON files if the IDE restricts them).
+3. If any frame fails (runtime error, blank WebGL, floating mesh, camera clipping, cropped subject, overlapping HUD, or style violation), fix the code and re-run snap.mjs before delivering.
+4. Deliver the scene file along with the exact local preview (#debug or press D / G for safe-zone guides) and unified MP4 export command: (`npm run export -- --file <path-to-scene.html> --ratio <16:9|9:16> [--transcript <path-to-vo-transcript.json>] [--gpu]`) commands.
 
 ---
 
