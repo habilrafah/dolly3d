@@ -2,6 +2,18 @@
 
 All notable changes to **dolly3d** will be documented in this file.
 
+## [0.1.1] - 2026-12-06
+
+### Added
+
+- **Redirect-Proof Debug Controls (`assets/starter.html`):** Support `#debug` hash and `D` keyboard shortcut to toggle the scrub bar, XYZ axes, and camera rail regardless of local server query stripping.
+- **Adaptive Safe-Zone Guides (`G` key / `Guides` button):** Toggleable debug overlay displaying TikTok/Reels UI danger zones in `9:16` portrait and title-safe margins in `16:9` landscape.
+
+### Changed
+
+- **Vertical Framing Discipline (`references/core/camera-choreography.md`):** Added +10% pull-back margin during `9:16` orbits and explicit platform safe-zone clearances.
+- **Documentation (`README.md`):** Equalized image heights in Style Gallery and 1-World Continuity tables for balanced desktop presentation.
+
 ## [0.1.0] - 2026-12-06
 
 ### Added

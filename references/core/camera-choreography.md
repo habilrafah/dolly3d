@@ -21,6 +21,6 @@ Structure every scene with deliberate visual rhythm across its timeline:
 
 - **Never clip through geometry:** Keep every camera control point at least `2.0` units away from tall buildings, trees, and ground (`y >= 1.5` unless intentionally doing a low-angle macro shot over clear ground).
 - **FOV discipline:** Default to `40–45°` for natural miniature/architectural proportions. Avoid wide-angle distortion (`> 60°`) unless stylized intentionally.
-- **Aspect-ratio framing:**
-  - `16:9` (landscape): Position focal subjects near the center or rule-of-thirds; keep bottom 15% clear for captions.
-  - `9:16` (vertical Reels/TikTok): Pull camera distance back by ~25–35% relative to `16:9` so horizontal structures are not cropped at the left/right edges; keep top 14% and bottom 22% clear for platform UI and captions.
+- **Aspect-ratio framing & platform safe-zones:**
+  - `16:9` (landscape): Position focal subjects near the center or rule-of-thirds; keep top `7%` and bottom `10%` clear for titles/captions.
+  - `9:16` (vertical Reels/TikTok): Pull camera distance back by **35–45%** relative to `16:9`—and add an extra **+10% pull-back margin** during side-orbit keyframes so wide roofs, signs, and side structures never touch the left/right edges. Keep focal geometry and HUD elements inside the clear safe zone (`top >= 12%`, `right >= 15%`, `bottom >= 22%`, `left >= 5%`). Verify visually using the built-in `G` safe-zone guide during preview.

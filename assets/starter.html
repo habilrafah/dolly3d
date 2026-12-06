@@ -106,7 +106,101 @@
         opacity: 0;
       }
 
-      /* === DEBUG SCRUB BAR (?debug=1) === */
+      /* === SAFE-ZONE OVERLAY (DEBUG ONLY, TOGGLE WITH 'G') === */
+      #safezone-layer {
+        display: none;
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 40;
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+
+      #safezone-layer.visible {
+        display: block;
+      }
+
+      .sz-block {
+        position: absolute;
+        background: rgba(239, 68, 68, 0.16);
+        border: 1px dashed rgba(239, 68, 68, 0.75);
+        color: #fecaca;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 4px;
+      }
+
+      .sz-safe-frame {
+        position: absolute;
+        border: 1px dashed rgba(245, 158, 11, 0.9);
+      }
+
+      .sz-safe-tag {
+        position: absolute;
+        top: 6px;
+        left: 6px;
+        background: rgba(15, 23, 42, 0.85);
+        color: #fbbf24;
+        padding: 2px 6px;
+        border: 1px solid #f59e0b;
+      }
+
+      /* Portrait 9:16 TikTok/Reels zones */
+      #safezone-layer[data-mode="portrait"] .sz-top {
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 12%;
+      }
+      #safezone-layer[data-mode="portrait"] .sz-right {
+        top: 42%;
+        right: 0;
+        bottom: 22%;
+        width: 15%;
+      }
+      #safezone-layer[data-mode="portrait"] .sz-bottom {
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 22%;
+      }
+      #safezone-layer[data-mode="portrait"] .sz-safe-frame {
+        top: 12%;
+        right: 15%;
+        bottom: 22%;
+        left: 5%;
+      }
+
+      /* Landscape 16:9 broadcast/YouTube safe margins */
+      #safezone-layer[data-mode="landscape"] .sz-top {
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 7%;
+      }
+      #safezone-layer[data-mode="landscape"] .sz-right {
+        display: none;
+      }
+      #safezone-layer[data-mode="landscape"] .sz-bottom {
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 10%;
+      }
+      #safezone-layer[data-mode="landscape"] .sz-safe-frame {
+        top: 7%;
+        right: 5%;
+        bottom: 10%;
+        left: 5%;
+      }
+
+      /* === DEBUG SCRUB BAR (?debug=1, #debug, or press 'D') === */
       #debug-panel {
         display: none;
         position: absolute;
@@ -130,10 +224,10 @@
       .debug-row {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
       }
 
-      #debug-play {
+      .debug-btn {
         background: #f59e0b;
         color: #0f172a;
         border: none;
@@ -142,6 +236,21 @@
         font-size: 12px;
         font-weight: 700;
         cursor: pointer;
+      }
+
+      .debug-btn.secondary {
+        background: #1e293b;
+        color: #e2e8f0;
+        border: 1px solid #475569;
+      }
+
+      .debug-btn.secondary.active {
+        background: #0284c7;
+        color: #f8fafc;
+        border-color: #38bdf8;
+      }
+
+      #debug-play {
         min-width: 68px;
       }
 
@@ -195,9 +304,26 @@
         </div>
       </div>
 
+      <div id="safezone-layer" data-mode="landscape">
+        <div class="sz-block sz-top">TOP PLATFORM UI</div>
+        <div class="sz-block sz-right">ACTIONS</div>
+        <div class="sz-block sz-bottom">CAPTION / NAV ZONE</div>
+        <div class="sz-safe-frame">
+          <span id="sz-safe-tag" class="sz-safe-tag">SAFE ZONE</span>
+        </div>
+      </div>
+
       <div id="debug-panel">
         <div class="debug-row">
-          <button id="debug-play" type="button">Pause</button>
+          <button id="debug-play" class="debug-btn" type="button">Pause</button>
+          <button
+            id="debug-guides"
+            class="debug-btn secondary"
+            type="button"
+            title="Toggle Safe-Zone Guides (G)"
+          >
+            Guides (G)
+          </button>
           <input
             id="debug-scrub"
             type="range"
@@ -212,6 +338,9 @@
           <span>POS: <strong id="dbg-pos">[0, 0, 0]</strong></span>
           <span>LOOKAT: <strong id="dbg-target">[0, 0, 0]</strong></span>
           <span>CLOCK: <strong id="dbg-clock">preview</strong></span>
+          <span
+            >KEYS: <strong>D</strong> debug · <strong>G</strong> safe-zone</span
+          >
         </div>
       </div>
     </div>
@@ -237,8 +366,12 @@
       const DURATION = 10; // total duration in seconds
       const FPS = 30;
       const params = new URLSearchParams(window.location.search);
-      const IS_DEBUG = params.get("debug") === "1";
       const IS_STATIC = params.get("static") === "1";
+
+      let isDebug =
+        params.get("debug") === "1" ||
+        window.location.hash.toLowerCase().includes("debug");
+      let showGuides = params.get("guides") === "1";
 
       const CAPTIONS = [
         {
@@ -286,7 +419,6 @@
 
       // =========================================================================
       // 3. HELPER: GROUNDED POP-IN PIVOT
-      // Wraps a mesh/group so scaling from 0 -> 1 grows upward from the ground.
       // =========================================================================
       function createGroundedPivot(child, x, z, ySurface = 0) {
         const pivot = new THREE.Group();
@@ -304,7 +436,6 @@
       worldRoot.name = "world-root";
       scene.add(worldRoot);
 
-      // Base diorama platform (top surface rests strictly at y = 0)
       const platformBase = new THREE.Mesh(
         new THREE.BoxGeometry(18, 1.2, 18),
         new THREE.MeshStandardMaterial({
@@ -317,7 +448,6 @@
       platformBase.receiveShadow = true;
       worldRoot.add(platformBase);
 
-      // Earth rim underneath platform
       const platformRim = new THREE.Mesh(
         new THREE.BoxGeometry(18.2, 0.8, 18.2),
         new THREE.MeshStandardMaterial({
@@ -329,7 +459,6 @@
       platformRim.position.y = -1.6;
       worldRoot.add(platformRim);
 
-      // Build 1: Central warm clay house block + roof
       const houseGroup = new THREE.Group();
       const houseBody = new THREE.Mesh(
         new THREE.BoxGeometry(3.2, 2.2, 2.8),
@@ -349,7 +478,6 @@
       const housePivot = createGroundedPivot(houseGroup, 0, 0, 0);
       worldRoot.add(housePivot);
 
-      // Build 2: Stylized toy trees around the house
       function createToyTree(height = 2.6, foliageColor = 0x4f7d4b) {
         const tree = new THREE.Group();
         const trunk = new THREE.Mesh(
@@ -389,7 +517,6 @@
         return { pivot, start: spec.start };
       });
 
-      // Build 3: Small wooden crate prop stacked near the house
       const crate = new THREE.Mesh(
         new THREE.BoxGeometry(0.9, 0.9, 0.9),
         new THREE.MeshStandardMaterial({ color: 0xd4a359, roughness: 0.85 }),
@@ -397,7 +524,6 @@
       const cratePivot = createGroundedPivot(crate, 2.3, 1.3, 0);
       worldRoot.add(cratePivot);
 
-      // Auto-fit directional light shadow frustum tightly around the world
       lighting.fitShadowsToWorld(worldRoot, 3);
 
       // =========================================================================
@@ -419,22 +545,49 @@
       });
 
       // =========================================================================
-      // 6. DEBUG HELPERS
+      // 6. DEBUG & SAFE-ZONE HELPERS (?debug=1, #debug, 'D', 'G')
       // =========================================================================
       const debugPanel = document.getElementById("debug-panel");
       const debugScrub = document.getElementById("debug-scrub");
       const debugPlayBtn = document.getElementById("debug-play");
+      const debugGuidesBtn = document.getElementById("debug-guides");
       const debugTimeLabel = document.getElementById("debug-time");
       const dbgPos = document.getElementById("dbg-pos");
       const dbgTarget = document.getElementById("dbg-target");
       const dbgClock = document.getElementById("dbg-clock");
+      const safezoneLayer = document.getElementById("safezone-layer");
+      const safezoneTag = document.getElementById("sz-safe-tag");
 
-      if (IS_DEBUG) {
-        debugPanel.classList.add("visible");
-        debugScrub.max = String(DURATION);
-        scene.add(new THREE.AxesHelper(6));
-        scene.add(cameraPath.createDebugVisual());
+      const debugAxes = new THREE.AxesHelper(6);
+      const debugRail = cameraPath.createDebugVisual();
+      scene.add(debugAxes);
+      scene.add(debugRail);
+      debugScrub.max = String(DURATION);
+
+      function syncSafeZoneMode() {
+        const isPortrait = window.innerHeight > window.innerWidth;
+        safezoneLayer.dataset.mode = isPortrait ? "portrait" : "landscape";
+        safezoneTag.textContent = isPortrait
+          ? "9:16 TIKTOK / REELS SAFE ZONE"
+          : "16:9 TITLE SAFE ZONE";
       }
+
+      function setGuidesMode(enabled) {
+        showGuides = Boolean(enabled);
+        syncSafeZoneMode();
+        safezoneLayer.classList.toggle("visible", showGuides);
+        debugGuidesBtn.classList.toggle("active", showGuides);
+      }
+
+      function setDebugMode(enabled) {
+        isDebug = Boolean(enabled);
+        debugPanel.classList.toggle("visible", isDebug);
+        debugAxes.visible = isDebug;
+        debugRail.visible = isDebug;
+      }
+
+      setDebugMode(isDebug);
+      setGuidesMode(showGuides);
 
       // =========================================================================
       // 7. DETERMINISTIC RENDER FUNCTION — renderAt(t)
@@ -451,11 +604,9 @@
         const t = clamp(Number(rawTime) || 0, 0, DURATION);
         currentTime = t;
 
-        // Camera glide along the 1-world rail
         const camProgress = easeInOutCubic(t / DURATION);
         const { pos, target } = cameraPath.apply(camera, camProgress);
 
-        // Staggered spring pop-in builds
         const houseScale = Math.max(
           0.0001,
           springPop(segmentProgress(t, 0.3, 1.0)),
@@ -479,12 +630,10 @@
         cratePivot.scale.setScalar(crateScale);
         cratePivot.visible = t >= 2.7;
 
-        // Subtle continuous breathing on trees (pure sin of time t)
         treePivots.forEach((item, idx) => {
           item.pivot.rotation.z = Math.sin(t * 1.6 + idx * 1.3) * 0.025;
         });
 
-        // Deterministic 2D HUD badge & captions
         const badgeIn = easeOutCubic(segmentProgress(t, 0.2, 0.5));
         hudBadge.style.opacity = badgeIn.toFixed(3);
         hudBadge.style.transform = `translateY(${((1 - badgeIn) * -6).toFixed(2)}px)`;
@@ -502,7 +651,7 @@
 
         renderer.render(scene, camera);
 
-        if (IS_DEBUG) {
+        if (isDebug) {
           debugScrub.value = t.toFixed(2);
           debugTimeLabel.textContent = `${t.toFixed(2)} / ${DURATION.toFixed(2)}s`;
           dbgPos.textContent = fmtVec(pos);
@@ -525,20 +674,18 @@
           cancelAnimationFrame(rafId);
           rafId = null;
         }
-        if (IS_DEBUG) {
+        if (isDebug) {
           debugPlayBtn.textContent = "Play";
           dbgClock.textContent = clockSource;
         }
       }
 
-      // Primary HyperFrames event listener
       window.addEventListener("hf-seek", (event) => {
         stopPreviewLoop("hf-seek");
         const time = event?.detail?.time ?? 0;
         renderAt(time);
       });
 
-      // Expose deterministic API for scripts/snap.mjs and external inspection
       window.__dolly = {
         duration: DURATION,
         fps: FPS,
@@ -564,7 +711,6 @@
         },
       };
 
-      // Standalone browser preview driver (purely reads elapsed time -> renderAt(t))
       function tickPreview(now) {
         if (isExternalClock || !isPlaying) return;
         const elapsed = ((now - playOrigin) / 1000) % DURATION;
@@ -572,38 +718,51 @@
         rafId = requestAnimationFrame(tickPreview);
       }
 
-      if (IS_DEBUG) {
-        debugScrub.addEventListener("input", () => {
-          isPlaying = false;
-          isExternalClock = false;
-          if (rafId !== null) cancelAnimationFrame(rafId);
-          debugPlayBtn.textContent = "Play";
-          dbgClock.textContent = "scrub";
-          renderAt(parseFloat(debugScrub.value));
-        });
+      debugScrub.addEventListener("input", () => {
+        isPlaying = false;
+        isExternalClock = false;
+        if (rafId !== null) cancelAnimationFrame(rafId);
+        debugPlayBtn.textContent = "Play";
+        dbgClock.textContent = "scrub";
+        renderAt(parseFloat(debugScrub.value));
+      });
 
-        debugPlayBtn.addEventListener("click", () => {
-          isExternalClock = false;
-          isPlaying = !isPlaying;
-          debugPlayBtn.textContent = isPlaying ? "Pause" : "Play";
-          dbgClock.textContent = isPlaying ? "preview" : "paused";
-          if (isPlaying) {
-            playOrigin = performance.now() - currentTime * 1000;
-            rafId = requestAnimationFrame(tickPreview);
-          } else if (rafId !== null) {
-            cancelAnimationFrame(rafId);
-          }
-        });
-      }
+      debugPlayBtn.addEventListener("click", () => {
+        isExternalClock = false;
+        isPlaying = !isPlaying;
+        debugPlayBtn.textContent = isPlaying ? "Pause" : "Play";
+        dbgClock.textContent = isPlaying ? "preview" : "paused";
+        if (isPlaying) {
+          playOrigin = performance.now() - currentTime * 1000;
+          rafId = requestAnimationFrame(tickPreview);
+        } else if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+        }
+      });
+
+      debugGuidesBtn.addEventListener("click", () => {
+        setGuidesMode(!showGuides);
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+        const key = e.key.toLowerCase();
+        if (key === "d") {
+          setDebugMode(!isDebug);
+          renderAt(currentTime);
+        } else if (key === "g") {
+          setGuidesMode(!showGuides);
+        }
+      });
 
       window.addEventListener("resize", () => {
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight, false);
+        syncSafeZoneMode();
         renderAt(currentTime);
       });
 
-      // Initial deterministic frame at t = 0
       renderAt(0);
       if (!isExternalClock && isPlaying) {
         playOrigin = performance.now();

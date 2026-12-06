@@ -4,9 +4,7 @@
 
 Build deterministic, frame-accurate 3D animated videos inside **one continuous world** with a moving dolly camera — powered purely by **Three.js + HyperFrames**, zero external 3D modeling software required.
 
-[![Version](https://img.shields.io/badge/version-0.1.0-111827?style=flat-square)](./CHANGELOG.md)
-[![License: MIT](https://img.shields.io/badge/license-MIT-f59e0b?style=flat-square)](./LICENSE)
-[![Engine](https://img.shields.io/badge/engine-Three.js%20%2B%20HyperFrames-2563eb?style=flat-square)](#)
+[![Version](https://img.shields.io/badge/version-0.1.1-111827?style=flat-square)](./CHANGELOG.md)
 
 [Why](#why) · [Style Gallery](#style-gallery) · [1-World Continuity](#1-world-continuity) · [Workflow](#workflow) · [Install](#install) · [Example Prompts](#example-prompts) · [FAQ](#faq)
 
@@ -30,7 +28,7 @@ Every frame below was generated **100% procedurally in code** (zero `.glb` files
 
 |                                           `diorama-toy` (9:16)                                            |                                      `voxel-craft` (16:9)                                      |                                   `toon-explainer` (16:9)                                    |
 | :-------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------: |
-|                               ![Diorama Toy](docs/gallery/diorama-toy.png)                                |                          ![Voxel Craft](docs/gallery/voxel-craft.png)                          |                      ![Toon Explainer](docs/gallery/toon-explainer.png)                      |
+|                 <img src="docs/gallery/diorama-toy.png" alt="Diorama Toy" height="240" />                 |           <img src="docs/gallery/voxel-craft.png" alt="Voxel Craft" height="240" />            |       <img src="docs/gallery/toon-explainer.png" alt="Toon Explainer" height="240" />        |
 | Tactile matte tabletop miniatures, rounded primitives, warm earthy palette, staggered `springPop` builds. | Grid-locked architectural cubes, strict 90° rotations, `InstancedMesh` batching, zero spheres. | Crisp 3-band cel shading, dark ink outlines, exploded cutaways, 3D-to-2D projected callouts. |
 
 ---
@@ -41,7 +39,7 @@ Built for multi-episode 3D series set inside one shared, evolving world. `world-
 
 |                   Episode 1 — Duck Coop Over Village Pond                    |                                            Episode 2 — Hydroponic Garden Added Next Door                                            |
 | :--------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------------------------: |
-|                  ![Episode 1](docs/gallery/diorama-toy.png)                  |                                           ![Episode 2](docs/gallery/continuity-ep02.png)                                            |
+|   <img src="docs/gallery/diorama-toy.png" alt="Episode 1" height="320" />    |                             <img src="docs/gallery/continuity-ep02.png" alt="Episode 2" height="320" />                             |
 | Builds the two-tier bamboo coop over the pond and writes `world-state.json`. | Opens on Ep 1's exact final frame, glides to the adjacent lawn, and constructs the hydroponic farm while Ep 1 stays live behind it. |
 
 ---
@@ -146,7 +144,7 @@ dolly3d/
 No. All three launch styles are designed for pure procedural Three.js code so AI agents can generate, edit, and version entire 3D worlds deterministically. You can still load `.glb` assets into the same scene if needed.
 
 **Why does `?debug=1` disappear when using `npx serve .`?**
-`npx serve` redirects `.html` URLs to clean paths and strips query strings. Open the clean URL directly (e.g. `http://localhost:3000/examples/diorama-toy?debug=1`) or use `npx http-server .`.
+`npx serve` redirects `.html` URLs to clean paths and strips query strings. Press **`D`** anytime to toggle the debug panel (and **`G`** to toggle TikTok/Reels & 16:9 safe-zone guides), or open the clean URL directly (`http://localhost:3000/assets/starter#debug`).
 
 **How do I export a finished MP4?**
 Because every `dolly3d` scene is driven purely by `hf-seek` and `renderAt(t)`, point HyperFrames at the HTML file and run `npx hyperframes render --gpu`.
