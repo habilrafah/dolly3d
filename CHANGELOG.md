@@ -2,6 +2,18 @@
 
 All notable changes to **dolly3d** will be documented in this file.
 
+## [0.3.0] - 2026-12-07
+
+### Added
+
+- **Episodic World-State Primitives (`assets/primitives/world-state.js`):** Added `createDefaultWorldState()`, `loadWorldState()`, `resolveEpisodicEntry()`, and `isZoneOccupied()` for persistent multi-episode world continuity and non-overlapping footprint checks.
+- **Modular Episodic Architecture Guide (`references/core/modular-episodic-worlds.md`):** Standardized splitting complex or episodic scenes into lean `< 250`-line `index.html` shells plus `world.js`, `camera.js`, and `additions.js` modules so `hyperframes lint` passes with 0 errors and 0 warnings.
+- **2-Episode Modular Reference Series (`examples/episodic-village/`):** Added `ep01` and `ep02` sharing one persistent `world.js` and handing off camera coordinates seamlessly via `world-state.json`.
+
+### Changed
+
+- **Workflow (`SKILL.md`):** Added modular split guidelines and root-relative local module import rules inside Stage C and Core References.
+
 ## [0.2.2] - 2026-12-07
 
 ### Fixed

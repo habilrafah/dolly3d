@@ -9,7 +9,7 @@
       "name": "dolly3d",
       "source": "./",
       "description": "Procedural 3D motion director skill for AI coding agents — Diorama Toy, Voxel Craft, and Toon Explainer in one persistent world.",
-      "version": "0.2.2"
+      "version": "0.3.0"
     }
   ]
 }

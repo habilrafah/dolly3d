@@ -1,0 +1,48 @@
+{
+  "worldId": "episodic-village",
+  "style": "diorama-toy",
+  "episode": 1,
+  "zones": [
+    {
+      "id": "lighthouse",
+      "x": -4.2,
+      "z": -3.6,
+      "radius": 1.6
+    },
+    {
+      "id": "cottage",
+      "x": -0.4,
+      "z": -2.8,
+      "radius": 1.8
+    },
+    {
+      "id": "pier",
+      "x": 1.8,
+      "z": 5,
+      "radius": 1.6
+    }
+  ],
+  "actors": [
+    "lighthouse",
+    "cottage",
+    "pier"
+  ],
+  "cameraEnd": {
+    "position": [
+      -9.5,
+      6.8,
+      5.5
+    ],
+    "target": [
+      0.5,
+      1.2,
+      0.8
+    ]
+  },
+  "history": [
+    {
+      "episode": 1,
+      "summary": "Establishing island base, lighthouse, cottage, and wooden pier"
+    }
+  ]
+}

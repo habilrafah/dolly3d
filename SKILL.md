@@ -35,6 +35,7 @@ Before writing any scene code, read:
    - `references/core/world-state.md` _(required whenever creating or continuing a multi-episode series)_
    - `references/core/audio-vo-sync.md` — Load whenever Voice-Over, `vo-transcript.json`, BGM/SFX, or MP4 export is requested.
    - `references/core/subtitles-typography.md` — Load whenever Voice-Over subtitles or optional text overlays (titles, badges, object callouts) are discussed or requested.
+   - `references/core/modular-episodic-worlds.md` — Load for multi-episode series or complex scenes (`> 250` lines) to split `index.html`, `world.js`, and `camera.js` with zero lint warnings and automatic `cameraEnd` handoff.
 2. **Exactly ONE style pack** from `references/styles/`.
 3. **Starter & primitives:** Inspect `assets/starter.html` and `assets/primitives/index.js` so all builds reuse the tested helpers.
 
@@ -71,6 +72,7 @@ Wait for the user's approval or edits before proceeding to Stage C.
 - **Beat-Driven VO Timeline:** When `vo-transcript.json` is provided, load it with `loadTranscript()` and use `createTimeline()` to drive all major reveals and camera beats instead of hardcoded seconds.
 - **100% Verbatim Subtitles:** Render spoken subtitles exclusively via `createSubtitleRenderer()` consuming `vo-transcript.json` word tokens directly, and pass the `subtitles` instance into `mountDollyRuntime()`. Never rewrite, shorten, or omit a single spoken word into manual caption arrays.
 - **Clean Deliverable & Episodic State:** Save the output as a clean HTML file (e.g., `episodes/ep01/index.html` or `index.html`). If episodic, write or update `world-state.json` immediately alongside the HTML file using the final point and target of `cameraPath` as `cameraEnd`.
+- **Modular Split & Root-Relative Local Modules:** For episodic series or multi-beat scenes exceeding ~250 lines, split the episode into a lean `index.html` shell (`< 250` lines so `hyperframes lint` passes with 0 errors and 0 warnings) plus `world.js`, `camera.js`, and (for Episode 2+) `additions.js`. Always import local scene modules and `world-state.json` via root-relative paths (e.g., `/episodes/ep01/world.js`) so `npx serve .`, `snap.mjs`, and `hyperframes render -c` resolve identically without 404s.
 
 ### Stage D — Visual Self-QA & Handoff
 
