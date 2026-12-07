@@ -2,6 +2,16 @@
 
 All notable changes to **dolly3d** will be documented in this file.
 
+## [0.2.2] - 2026-12-07
+
+### Fixed
+
+- **Orphan-Word Subtitle Balancing (`assets/primitives/subtitles.js`):** Added `balanceOrphanChunks()` post-pass for `karaoke` and `plain` modes so trailing 1-word chunks automatically rebalance (e.g., `4 + 1` → `3 + 2`) while preserving 100% verbatim fidelity and clause/sentence boundaries.
+
+### Changed
+
+- **External Workspace Contract (`SKILL.md`, `references/core/subtitles-typography.md`):** Documented copying `assets/primitives/` to the workspace root in fresh/external projects so root-relative `/assets/primitives/index.js` imports work consistently across preview, `snap.mjs`, and HyperFrames renders.
+
 ## [0.2.1] - 2026-12-07
 
 ### Added

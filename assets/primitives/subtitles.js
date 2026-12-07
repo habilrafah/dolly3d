@@ -159,6 +159,64 @@ function endsSentence(word) {
 }
 
 /**
+ * Prevents stranded 1-word tail chunks in karaoke/plain modes without
+ * altering word order or crossing sentence/clause boundaries.
+ */
+function balanceOrphanChunks(
+  chunks,
+  { maxGap = 0.65, maxWords = 4, maxChars = 28 } = {},
+) {
+  if (chunks.length < 2) return chunks;
+
+  const balanced = chunks.map((c) => ({
+    start: c.start,
+    end: c.end,
+    words: [...c.words],
+  }));
+
+  for (let i = 1; i < balanced.length; i++) {
+    const curr = balanced[i];
+    const prev = balanced[i - 1];
+    if (!prev || curr.words.length !== 1) continue;
+
+    const prevLast = prev.words[prev.words.length - 1];
+    const currFirst = curr.words[0];
+    const gap = currFirst.start - prevLast.end;
+
+    if (
+      gap > maxGap ||
+      endsSentence(prevLast.word) ||
+      endsClause(prevLast.word)
+    ) {
+      continue;
+    }
+
+    // 4+1 -> 3+2 (atau 5+1 -> 4+2)
+    if (prev.words.length >= 3) {
+      const moved = prev.words.pop();
+      curr.words.unshift(moved);
+      prev.end = prev.words[prev.words.length - 1].end;
+      curr.start = curr.words[0].start;
+      continue;
+    }
+
+    // 2+1 -> 3 jika masih muat dalam batas kata & karakter
+    const mergedLen =
+      prev.words.reduce((acc, item) => acc + item.word.length, 0) +
+      currFirst.word.length +
+      prev.words.length;
+    if (prev.words.length + 1 <= maxWords && mergedLen <= maxChars) {
+      prev.words.push(currFirst);
+      prev.end = currFirst.end;
+      balanced.splice(i, 1);
+      i--;
+    }
+  }
+
+  return balanced;
+}
+
+/**
  * Splits word tokens deterministically while preserving 100% of words in exact order.
  */
 function buildChunks(words, mode, ratio) {
@@ -231,7 +289,7 @@ function buildChunks(words, mode, ratio) {
       }
     }
     flush();
-    return chunks;
+    return balanceOrphanChunks(chunks, { maxGap: 0.65, maxWords, maxChars });
   }
 
   // Default: 'plain' (1-2 clean lines)
@@ -261,7 +319,11 @@ function buildChunks(words, mode, ratio) {
     }
   }
   flush();
-  return chunks;
+  return balanceOrphanChunks(chunks, {
+    maxGap: 0.75,
+    maxWords: maxWordsPerCue,
+    maxChars: maxCharsPerCue,
+  });
 }
 
 /**

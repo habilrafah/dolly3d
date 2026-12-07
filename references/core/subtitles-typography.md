@@ -20,6 +20,8 @@ All modes render inside `renderFrame(t)` via `subtitles.render(t)`, use `Plus Ja
 | `punch-1-2` | Rapid 1–2 word chunks synced tightly to speech rhythm. Words marked `emphasis: true` receive accent color and `1.1x` scale emphasis. | High-tempo hooks, vertical shorts, quick facts.                  |
 | `none`      | Disables subtitle rendering completely.                                                                                              | Silent visual-only demos or external post-production captioning. |
 
+- **Automatic Orphan-Word Balancing:** `karaoke` and `plain` automatically rebalance stranded 1-word tail chunks (e.g., `4 + 1` becomes `3 + 2`) without crossing clause/sentence boundaries or altering a single spoken word. `punch-1-2` preserves intentional 1-word hits.
+
 ### Passing Style Tokens (Zero Style Bleeding)
 
 Always match `styleTokens` to the active Style Pack palette:

@@ -65,16 +65,12 @@ Wait for the user's approval or edits before proceeding to Stage C.
 
 ### Stage C — Build Deterministic Scene
 
-- Base the deliverable on `assets/starter.html` and import helpers from `assets/primitives/index.js` (`groundObject`, `stackOnTop`, `snapToGrid`, `enableShadows`, `createRiggedLighting`, `createCameraPath`, `seededRandom`, `segmentProgress`, `easeInOutCubic`, `springPop`).
-- Ensure every animated property, camera transform, and HTML overlay is computed purely from `t` inside `renderAt(t)`.
-- Expose `window.__dolly` (`duration`, `fps`, `seek(t)`, `getCameraEnd()`) and listen to `hf-seek`.
-- Save the output as a clean episode HTML file (e.g., `episodes/ep01/index.html` or `index.html`, ensuring the relative path to `primitives/index.js` resolves cleanly or inlining the needed helpers if delivering a standalone folder).
-- If episodic, write or update world-state.json immediately alongside the HTML file using the final point and target of your cameraPath as cameraEnd.
-- Declare explicit HyperFrames root attributes on `#stage` (`data-composition-id`, `data-width`, `data-height`, `data-fps`, `data-duration`) matching the target ratio (`1920x1080`, `1080x1920`, or `1080x1080`).
-- When `vo-transcript.json` is provided, use `createTimeline()` to drive all major reveals and camera beats instead of hardcoded seconds.
-- Always import primitives from the root-relative path `/assets/primitives/index.js` (never relative `./primitives/...` or `../assets/...`) so both `npx serve .`, `scripts/snap.mjs`, and `hyperframes render -c <file>` resolve modules without 404s.
-- Always wire the scene through `mountDollyRuntime()` and register `window.__timelines[COMPOSITION_ID] = runtime.timelineController;` instead of writing inline `requestAnimationFrame` or `performance.now()` loops inside the HTML file.
+- **Starter & Root-Relative Primitives Contract (Repo & External Folders):** Base the deliverable on `assets/starter.html` and always import helpers from `/assets/primitives/index.js` (`groundObject`, `stackOnTop`, `snapToGrid`, `enableShadows`, `createRiggedLighting`, `createCameraPath`, `seededRandom`, `segmentProgress`, `easeInOutCubic`, `springPop`, `createTimeline`, `loadTranscript`, `createSubtitleRenderer`, `mountDollyRuntime`). Never use relative imports (`./primitives/...`, `../assets/...`) or hidden dot-folder paths (`/.agents/...`) so `npx serve .`, `scripts/snap.mjs`, and `hyperframes render -c <file>` resolve modules without 404s. When working inside a fresh/external project folder where `./assets/primitives/` does not yet exist at the workspace root, copy the skill's `assets/primitives/` folder into `./assets/primitives/` first before building the scene.
+- **HyperFrames Composition Attributes:** Declare explicit root attributes on `#stage` (`data-composition-id`, `data-width`, `data-height`, `data-fps`, `data-duration`) matching the target ratio (`1920x1080`, `1080x1920`, or `1080x1080`).
+- **Deterministic Runtime Wiring (Zero-Lint):** Always wire the scene through `mountDollyRuntime()` (which handles `window.__dolly`, `hf-seek`, preview controls, and `D`/`G` debug overlays) and register `window.__timelines[COMPOSITION_ID] = runtime.timelineController;`. Compute every animated property, camera transform, and HTML overlay purely from `t` inside `renderFrame(t)`—never write inline `requestAnimationFrame` or `performance.now()` loops inside the HTML file.
+- **Beat-Driven VO Timeline:** When `vo-transcript.json` is provided, load it with `loadTranscript()` and use `createTimeline()` to drive all major reveals and camera beats instead of hardcoded seconds.
 - **100% Verbatim Subtitles:** Render spoken subtitles exclusively via `createSubtitleRenderer()` consuming `vo-transcript.json` word tokens directly, and pass the `subtitles` instance into `mountDollyRuntime()`. Never rewrite, shorten, or omit a single spoken word into manual caption arrays.
+- **Clean Deliverable & Episodic State:** Save the output as a clean HTML file (e.g., `episodes/ep01/index.html` or `index.html`). If episodic, write or update `world-state.json` immediately alongside the HTML file using the final point and target of `cameraPath` as `cameraEnd`.
 
 ### Stage D — Visual Self-QA & Handoff
 
@@ -82,6 +78,7 @@ Wait for the user's approval or edits before proceeding to Stage C.
    ```bash
    node scripts/snap.mjs --file <path-to-scene.html> --ratio <16:9|9:16> [--update-state <path-to-world-state.json>]
    ```
+   External workspaces: If working outside the dolly3d repo (where no local scripts/ folder exists), invoke snap.mjs and render.mjs from the installed skill directory while keeping the current working directory (cwd) at the project root so relative scene and transcript paths resolve cleanly.
 2. Check the terminal output for runtime error counts, synced cameraEnd, and (when subtitles are active) confirmation that snap.mjs reports 100% verbatim PASS with zero missing words. Visually inspect all 5 PNGs inside .qa-snaps/<scene-slug>/ against the checklist in references/core/visual-qa.md (avoid relying on reading hidden .gitignored JSON files if the IDE restricts them).
 3. If any frame or check fails (runtime error, blank WebGL, floating mesh, camera clipping, cropped subject, overlapping HUD, style violation, or subtitle verbatim mismatch), fix the code and re-run snap.mjs before delivering.
 4. Deliver the scene file along with the exact local preview (#debug or press D / G for safe-zone guides) and unified MP4 export command: (`npm run export -- --file <path-to-scene.html> --ratio <16:9|9:16> [--transcript <path-to-vo-transcript.json>] [--gpu]`) commands.
