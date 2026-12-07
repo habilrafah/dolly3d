@@ -23,3 +23,5 @@ export { createCameraPath } from "./camera-path.js";
 export { createTimeline, loadTranscript } from "./timeline.js";
 
 export { mountDollyRuntime } from "./runtime.js";
+
+export { createSubtitleRenderer } from "./subtitles.js";

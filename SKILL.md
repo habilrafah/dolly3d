@@ -34,6 +34,7 @@ Before writing any scene code, read:
    - `references/core/visual-qa.md` (mandatory Playwright self-QA protocol)
    - `references/core/world-state.md` _(required whenever creating or continuing a multi-episode series)_
    - `references/core/audio-vo-sync.md` — Load whenever Voice-Over, `vo-transcript.json`, BGM/SFX, or MP4 export is requested.
+   - `references/core/subtitles-typography.md` — Load whenever Voice-Over subtitles or optional text overlays (titles, badges, object callouts) are discussed or requested.
 2. **Exactly ONE style pack** from `references/styles/`.
 3. **Starter & primitives:** Inspect `assets/starter.html` and `assets/primitives/index.js` so all builds reuse the tested helpers.
 
@@ -56,6 +57,9 @@ Before writing any scene code, read:
 2. **1-World Zone & Footprint Map:** Non-overlapping `(x, z)` coordinates and footprint sizes for each major structure so zero geometry collides.
 3. **Shot Progression & Timeline Beats:** Key timestamps (Establishing -> Approach -> Hero Detail -> Resolution/Handoff) matching captions or voice-over beats.
 4. **Curated Palette Assignment:** Exact hex tokens taken from the active style pack and what each color represents.
+5. **Subtitle & Text Overlay Plan (Mandatory Opt-In Gate):**
+   - Propose the subtitle mode (`karaoke`, `plain`, `punch-1-2`, or `none`) whenever Voice-Over is used, plus the exact list of `emphasis: true` keywords if `punch-1-2` is chosen.
+   - **Zero Auto-Insertion:** Never add titles, episode badges, or object explanation callouts automatically. If proposing optional extra text, list the exact copy, element type (`title`, `badge`, `object-callout`, `counter`), placement, and visible timestamp range here. Anything declined or omitted must not appear in the generated scene.
 
 Wait for the user's approval or edits before proceeding to Stage C.
 
@@ -70,6 +74,7 @@ Wait for the user's approval or edits before proceeding to Stage C.
 - When `vo-transcript.json` is provided, use `createTimeline()` to drive all major reveals and camera beats instead of hardcoded seconds.
 - Always import primitives from the root-relative path `/assets/primitives/index.js` (never relative `./primitives/...` or `../assets/...`) so both `npx serve .`, `scripts/snap.mjs`, and `hyperframes render -c <file>` resolve modules without 404s.
 - Always wire the scene through `mountDollyRuntime()` and register `window.__timelines[COMPOSITION_ID] = runtime.timelineController;` instead of writing inline `requestAnimationFrame` or `performance.now()` loops inside the HTML file.
+- **100% Verbatim Subtitles:** Render spoken subtitles exclusively via `createSubtitleRenderer()` consuming `vo-transcript.json` word tokens directly, and pass the `subtitles` instance into `mountDollyRuntime()`. Never rewrite, shorten, or omit a single spoken word into manual caption arrays.
 
 ### Stage D — Visual Self-QA & Handoff
 
@@ -77,8 +82,8 @@ Wait for the user's approval or edits before proceeding to Stage C.
    ```bash
    node scripts/snap.mjs --file <path-to-scene.html> --ratio <16:9|9:16> [--update-state <path-to-world-state.json>]
    ```
-2. Check the terminal output for runtime error counts and synced cameraEnd, and visually inspect all 5 PNGs inside .qa-snaps/<scene-slug>/ against the checklist in references/core/visual-qa.md (avoid relying on reading hidden .gitignored JSON files if the IDE restricts them).
-3. If any frame fails (runtime error, blank WebGL, floating mesh, camera clipping, cropped subject, overlapping HUD, or style violation), fix the code and re-run snap.mjs before delivering.
+2. Check the terminal output for runtime error counts, synced cameraEnd, and (when subtitles are active) confirmation that snap.mjs reports 100% verbatim PASS with zero missing words. Visually inspect all 5 PNGs inside .qa-snaps/<scene-slug>/ against the checklist in references/core/visual-qa.md (avoid relying on reading hidden .gitignored JSON files if the IDE restricts them).
+3. If any frame or check fails (runtime error, blank WebGL, floating mesh, camera clipping, cropped subject, overlapping HUD, style violation, or subtitle verbatim mismatch), fix the code and re-run snap.mjs before delivering.
 4. Deliver the scene file along with the exact local preview (#debug or press D / G for safe-zone guides) and unified MP4 export command: (`npm run export -- --file <path-to-scene.html> --ratio <16:9|9:16> [--transcript <path-to-vo-transcript.json>] [--gpu]`) commands.
 
 ---

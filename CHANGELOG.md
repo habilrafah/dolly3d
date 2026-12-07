@@ -2,6 +2,19 @@
 
 All notable changes to **dolly3d** will be documented in this file.
 
+## [0.2.1] - 2026-12-07
+
+### Added
+
+- **Deterministic Verbatim Subtitle Engine (`assets/primitives/subtitles.js`):** Added `createSubtitleRenderer()` consuming `vo-transcript.json` word tokens directly with zero omissions across 3 modes (`karaoke`, `plain`, `punch-1-2`) plus `none`, safe-zone placement for `9:16` and `16:9`, and style-pack color tokens.
+- **Subtitles & Opt-In Text Rules (`references/core/subtitles-typography.md`):** Documented 100% verbatim VO fidelity, type scales, safe-zone clearances, clean default (zero auto-inserted badges/titles), and mandatory Stage B approval gates.
+- **Automated Verbatim QA (`scripts/snap.mjs`):** Added `window.__dolly.getSubtitleAudit()`, `--query`, `--verify-transcript` disk cross-checks, audio MIME types, and async module readiness wait (`window.__dolly`).
+
+### Changed
+
+- **Runtime & Starter (`assets/primitives/runtime.js`, `assets/starter.html`):** Wired deterministic subtitle rendering into `mountDollyRuntime()`, removed auto-inserted episode badge by default (opt-in via `?badge=1`), and added URL preview testing for all subtitle modes.
+- **Workflow (`SKILL.md`):** Added mandatory Subtitle & Text Overlay Plan inside Stage B approval gate and verbatim PASS check inside Stage D.
+
 ## [0.2.0] - 2026-12-07
 
 ### Added

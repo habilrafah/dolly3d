@@ -14,6 +14,7 @@ export function mountDollyRuntime({
   duration = 10,
   fps = 30,
   timeline = null,
+  subtitles = null,
   cameraPath = null,
   debugObjects = [],
   renderFrame,
@@ -108,6 +109,7 @@ export function mountDollyRuntime({
     currentTime = t;
 
     const telemetry = renderFrame(t) || {};
+    subtitles?.render?.(t);
 
     if (isDebug) {
       if (debugScrub) debugScrub.value = t.toFixed(2);
@@ -202,6 +204,11 @@ export function mountDollyRuntime({
           Number(target.z.toFixed(3)),
         ],
       };
+    },
+    getSubtitleAudit() {
+      return typeof subtitles?.getAuditReport === "function"
+        ? subtitles.getAuditReport()
+        : null;
     },
   };
 

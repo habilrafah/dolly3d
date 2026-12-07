@@ -1,6 +1,6 @@
 {
   "name": "dolly3d",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Agent skill for procedural 3D animations in one continuous world — built on Three.js + HyperFrames.",
   "author": {
     "name": "Habil Rafah",

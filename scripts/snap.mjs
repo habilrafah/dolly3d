@@ -15,6 +15,10 @@ const MIME_TYPES = {
   ".glb": "model/gltf-binary",
   ".gltf": "model/gltf+json",
   ".woff2": "font/woff2",
+  ".mp3": "audio/mpeg",
+  ".wav": "audio/wav",
+  ".ogg": "audio/ogg",
+  ".m4a": "audio/mp4",
 };
 
 function parseArgs(argv) {
@@ -25,6 +29,8 @@ function parseArgs(argv) {
     points: [0, 0.25, 0.5, 0.75, 1],
     debug: false,
     updateState: null,
+    query: null,
+    verifyTranscript: null,
   };
 
   for (let i = 0; i < argv.length; i++) {
@@ -47,6 +53,12 @@ function parseArgs(argv) {
       i++;
     } else if (key === "--update-state" && next) {
       args.updateState = next;
+      i++;
+    } else if (key === "--query" && next) {
+      args.query = next;
+      i++;
+    } else if (key === "--verify-transcript" && next) {
+      args.verifyTranscript = next;
       i++;
     } else if (key === "--debug") {
       args.debug = true;
@@ -130,6 +142,41 @@ async function patchWorldState(statePath, cameraEnd) {
   console.log(`[dolly3d:snap] Updated cameraEnd in ${statePath}`);
 }
 
+async function verifyAgainstDiskTranscript(
+  transcriptPath,
+  subtitleAudit,
+  errors,
+) {
+  const raw = await fs.readFile(transcriptPath, "utf-8");
+  const data = JSON.parse(raw);
+  const diskWords = Array.isArray(data.words)
+    ? data.words
+        .map((w) => String(w.word ?? "").trim())
+        .filter((w) => w.length > 0)
+    : [];
+  const diskText = diskWords.join(" ");
+
+  if (!subtitleAudit) {
+    errors.push(
+      `Subtitle verbatim check FAILED: --verify-transcript was passed, but scene does not expose window.__dolly.getSubtitleAudit().`,
+    );
+    return;
+  }
+
+  if (subtitleAudit.mode === "none") {
+    console.log(
+      `[dolly3d:snap] Subtitles (none): skipped disk verbatim check (${diskWords.length} VO words in transcript)`,
+    );
+    return;
+  }
+
+  if (subtitleAudit.renderedText !== diskText) {
+    errors.push(
+      `Subtitle verbatim check FAILED against ${transcriptPath}: rendered ${subtitleAudit.renderedWordCount} words vs ${diskWords.length} words on disk.`,
+    );
+  }
+}
+
 async function run() {
   const args = parseArgs(process.argv.slice(2));
   const rootDir = process.cwd();
@@ -158,15 +205,20 @@ async function run() {
     });
 
     const urlPath = args.file.replace(/\\/g, "/").replace(/^\/+/, "");
-    const query = args.debug ? "?static=1&debug=1" : "?static=1";
-    const targetUrl = `http://127.0.0.1:${port}/${urlPath}${query}`;
+    const searchParams = new URLSearchParams(args.query || "");
+    searchParams.set("static", "1");
+    if (args.debug) searchParams.set("debug", "1");
+    const targetUrl = `http://127.0.0.1:${port}/${urlPath}?${searchParams.toString()}`;
 
-    // Use 'load' + bounded font wait so external CDN hiccups never hang the script
     await page.goto(targetUrl, { waitUntil: "load", timeout: 25000 });
     await Promise.race([
       page.evaluate(() => document.fonts.ready),
       new Promise((r) => setTimeout(r, 2000)),
     ]);
+
+    await page
+      .waitForFunction(() => Boolean(window.__dolly), { timeout: 15000 })
+      .catch(() => {});
 
     const meta = await page.evaluate(() => {
       if (window.__dolly) {
@@ -178,9 +230,19 @@ async function run() {
             typeof window.__dolly.getCameraEnd === "function"
               ? window.__dolly.getCameraEnd()
               : null,
+          subtitleAudit:
+            typeof window.__dolly.getSubtitleAudit === "function"
+              ? window.__dolly.getSubtitleAudit()
+              : null,
         };
       }
-      return { hasApi: false, duration: 10, fps: 30, cameraEnd: null };
+      return {
+        hasApi: false,
+        duration: 10,
+        fps: 30,
+        cameraEnd: null,
+        subtitleAudit: null,
+      };
     });
 
     const captures = [];
@@ -216,12 +278,35 @@ async function run() {
       );
     }
 
+    // Verbatim subtitle QA audit (v0.2.1)
+    const sub = meta.subtitleAudit;
+    if (sub && sub.mode !== "none") {
+      if (!sub.verbatimMatch) {
+        errors.push(
+          `Subtitle verbatim check FAILED (${sub.mode}): rendered ${sub.renderedWordCount}/${sub.expectedWordCount} words.`,
+        );
+      } else {
+        console.log(
+          `[dolly3d:snap] Subtitles (${sub.mode}): ${sub.renderedWordCount}/${sub.expectedWordCount} words across ${sub.chunkCount} chunks — 100% verbatim PASS`,
+        );
+      }
+    }
+
+    if (args.verifyTranscript) {
+      await verifyAgainstDiskTranscript(
+        path.resolve(rootDir, args.verifyTranscript),
+        sub,
+        errors,
+      );
+    }
+
     const report = {
       scene: args.file,
       ratio: args.ratio,
       viewport,
       duration: meta.duration,
       cameraEnd: meta.cameraEnd,
+      subtitleAudit: meta.subtitleAudit,
       captures,
       errors,
     };
@@ -243,7 +328,7 @@ async function run() {
     }
 
     if (errors.length > 0) {
-      console.error("\n[dolly3d:snap] Runtime errors detected:");
+      console.error("\n[dolly3d:snap] QA failed with errors:");
       errors.forEach((e) => console.error(`  - ${e}`));
       process.exitCode = 1;
     } else {
