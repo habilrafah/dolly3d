@@ -37,6 +37,7 @@ Before writing any scene code, read:
    - `references/core/subtitles-typography.md` — Load whenever Voice-Over subtitles or optional text overlays (titles, badges, object callouts) are discussed or requested.
    - `references/core/modular-episodic-worlds.md` — Load for multi-episode series or complex scenes (`> 250` lines) to split `index.html`, `world.js`, and `camera.js` with zero lint warnings and automatic `cameraEnd` handoff.
    - `references/core/living-world.md` — Load for outdoor dioramas or vertical `9:16` scenes to add contoured terrain, meandering rivers, gradient skies, drifting clouds, weather particles, birds, villagers, and micro-vegetation.
+   - `references/core/real-world-maps.md` — Load for geographic, historical route, or real-country/island scenes to sync GeoJSON & DEM elevation at build time (`scripts/fetch-map.mjs`) and render deterministically offline (`geomap.js`).
 2. **Exactly ONE style pack** from `references/styles/`.
 3. **Starter & primitives:** Inspect `assets/starter.html` and `assets/primitives/index.js` so all builds reuse the tested helpers.
 
@@ -75,6 +76,7 @@ Wait for the user's approval or edits before proceeding to Stage C.
 - **Clean Deliverable & Episodic State:** Save the output as a clean HTML file (e.g., `episodes/ep01/index.html` or `index.html`). If episodic, write or update `world-state.json` immediately alongside the HTML file using the final point and target of `cameraPath` as `cameraEnd`.
 - **Modular Split & Root-Relative Local Modules:** For episodic series or multi-beat scenes exceeding ~250 lines, split the episode into a lean `index.html` shell (`< 250` lines so `hyperframes lint` passes with 0 errors and 0 warnings) plus `world.js`, `camera.js`, and (for Episode 2+) `additions.js`. Always import local scene modules and `world-state.json` via root-relative paths (e.g., `/episodes/ep01/world.js`) so `npx serve .`, `snap.mjs`, and `hyperframes render -c` resolve identically without 404s.
 - **Living World & Atmosphere (Outdoor / `9:16` Scenes):** Prefer `createDioramaTerrain()` + `createRiverWater()` over flat slabs for outdoor worlds, fill the upper sky with `createSkyBackdrop()` + `createCloudLayer()` (keep `camera.far >= 220`), and layer subtle deterministic life (`createBirdFlock`, `createVillagerWalker`, `createWeatherSystem`, `createVegetationCluster`) grounded on `terrain.getSurfaceY(x, z)`.
+- **Real-World Geography (Build-Time Sync Only):** For scenes featuring real countries, islands, or travel corridors, run `scripts/fetch-map.mjs` once at build time to save a local `map-data.json` (GeoJSON + optional DEM grid), then render offline with `loadMapData()`, `createGeoMapMesh()`, `createGeoRoute()`, and `createGeoPin()`. Never fetch external map APIs inside `renderFrame(t)`.
 
 ### Stage D — Visual Self-QA & Handoff
 

@@ -2,6 +2,18 @@
 
 All notable changes to **dolly3d** will be documented in this file.
 
+## [0.3.2] - 2026-12-09
+
+### Added
+
+- **Build-Time GeoJSON & DEM Sync CLI (`scripts/fetch-map.mjs`):** Added zero-dependency Node.js CLI to fetch real-world boundaries via OpenStreetMap Nominatim (or normalize local GeoJSON), simplify coastlines via Ramer-Douglas-Peucker, and optionally sample NxN DEM elevation grids via Open-Meteo into a local offline `map-data.json`.
+- **Deterministic 3D Geo Map Primitives (`assets/primitives/geomap.js`):** Added `loadMapData()`, `createGeoProjection()` (`cos(lat)`-corrected planar projection), `createGeoMapMesh()` (extruded beveled landmasses, nautical grid ocean board, DEM relief peaks), `createGeoRoute()` (progressive `setDrawRange` curved route + traveler beacon), and `createGeoPin()`.
+- **Real-World Map Guide & Showcase (`references/core/real-world-maps.md`, `examples/archipelago-route/`):** Documented build-time map workflows and added a zero-warning 16:9 trans-Java historical route showcase built from real Nominatim + DEM data.
+
+### Changed
+
+- **Workflow & Scripts (`SKILL.md`, `package.json`):** Added `npm run fetch-map` shortcut and wired build-time map sync guidelines into Stage C and Core References.
+
 ## [0.3.1] - 2026-12-08
 
 ### Added

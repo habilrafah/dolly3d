@@ -52,3 +52,11 @@ export {
   createVillagerWalker,
   createVegetationCluster,
 } from "./life.js";
+
+export {
+  loadMapData,
+  createGeoProjection,
+  createGeoMapMesh,
+  createGeoRoute,
+  createGeoPin,
+} from "./geomap.js";
