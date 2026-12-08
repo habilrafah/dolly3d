@@ -32,3 +32,23 @@ export {
   resolveEpisodicEntry,
   isZoneOccupied,
 } from "./world-state.js";
+
+export {
+  createMeanderingRiverFn,
+  createDefaultHillsFn,
+  createDioramaTerrain,
+  createRiverWater,
+} from "./terrain.js";
+
+export {
+  createSkyBackdrop,
+  createCloudLayer,
+  createWeatherSystem,
+  createWaterRipples,
+} from "./atmosphere.js";
+
+export {
+  createBirdFlock,
+  createVillagerWalker,
+  createVegetationCluster,
+} from "./life.js";

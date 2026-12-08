@@ -203,6 +203,11 @@ async function run() {
     page.on("pageerror", (err) => {
       errors.push(`pageerror: ${err.message}`);
     });
+    page.on("response", (res) => {
+      if (res.status() >= 400 && !res.url().endsWith("/favicon.ico")) {
+        errors.push(`HTTP ${res.status()}: ${res.url()}`);
+      }
+    });
 
     const urlPath = args.file.replace(/\\/g, "/").replace(/^\/+/, "");
     const searchParams = new URLSearchParams(args.query || "");

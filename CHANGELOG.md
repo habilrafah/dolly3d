@@ -2,6 +2,19 @@
 
 All notable changes to **dolly3d** will be documented in this file.
 
+## [0.3.1] - 2026-12-08
+
+### Added
+
+- **Contoured Terrain & River Primitives (`assets/primitives/terrain.js`):** Added `createMeanderingRiverFn()`, `createDefaultHillsFn()`, `createDioramaTerrain()` (vertex-blended hills, flat building pads, earthen skirt & plinth, `getSurfaceY()`), and `createRiverWater()` with organic flowing streamlines.
+- **Sky, Clouds & Weather Primitives (`assets/primitives/atmosphere.js`):** Added `createSkyBackdrop()` (isometric-tuned gradient sky dome), `createCloudLayer()`, `createWeatherSystem()` (`rain`, `snow`, `fireflies`, `petals`), and `createWaterRipples()`.
+- **Living Actors & Micro-Vegetation (`assets/primitives/life.js`):** Added `createBirdFlock()`, `createVillagerWalker()`, and `createVegetationCluster()`.
+- **Living World Guide & Showcase (`references/core/living-world.md`, `examples/living-valley/`):** Documented outdoor/vertical atmospheric staging and added a zero-warning modular `9:16` valley showcase with dusk transition.
+
+### Changed
+
+- **Workflow & QA (`SKILL.md`, `scripts/snap.mjs`):** Wired Living World guidelines into Stage C and added HTTP 4xx/5xx resource failure logging in `snap.mjs`.
+
 ## [0.3.0] - 2026-12-07
 
 ### Added

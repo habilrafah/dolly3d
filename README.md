@@ -4,7 +4,7 @@
 
 Build deterministic, frame-accurate 3D animated videos inside **one continuous world** with a moving dolly camera — powered purely by **Three.js + HyperFrames**, zero external 3D modeling software required.
 
-[![Version](https://img.shields.io/badge/version-0.3.0-111827?style=flat-square)](./CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-0.3.1-111827?style=flat-square)](./CHANGELOG.md)
 
 [Why](#why) · [Style Gallery](#style-gallery) · [1-World Continuity](#1-world-continuity) · [Workflow](#workflow) · [Install](#install) · [Example Prompts](#example-prompts) · [FAQ](#faq)
 
